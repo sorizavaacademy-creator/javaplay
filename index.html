@@ -147,7 +147,10 @@ main{padding-block:28px 40px}
 .tag2{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:2px 7px;margin-left:8px;vertical-align:middle;color:#fff}
 .lcd .tag2{background:#fff!important;color:#1546c4!important}
 .steno{position:relative;width:100%;max-width:880px;margin:0 auto;aspect-ratio:1000/560;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-.steno .zone{position:absolute;font-size:12px;color:#aab1bd;font-weight:700;letter-spacing:.02em}
+.steno .sector{position:absolute;border:2px solid #ffffff1f;background:#ffffff08;border-radius:18px;pointer-events:none}
+.steno .sector span{position:absolute;left:50%;top:0;transform:translate(-50%,-55%);padding:2px 12px;border-radius:999px;font-size:clamp(10px,1.3vw,13px);font-weight:800;letter-spacing:.04em;color:#c9cfda;background:#2a2e36;border:2px solid #ffffff1f;white-space:nowrap}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .steno .sector{border-color:#d5d9e0;background:#ffffff80}:root:not([data-theme=dark]) .steno .sector span{color:#5b6472;background:#f4f5f7;border-color:#d5d9e0}}
+:root[data-theme=light] .steno .sector{border-color:#d5d9e0;background:#ffffff80}:root[data-theme=light] .steno .sector span{color:#5b6472;background:#f4f5f7;border-color:#d5d9e0}
 .key{position:absolute;border:0;border-radius:12%;padding:0;display:grid;place-items:center;background:linear-gradient(#fff,#e8ebf0);color:#1b1e24;box-shadow:0 3px 0 #8d95a3,0 6px 12px #0007;transition:transform .06s,box-shadow .06s,background .06s;touch-action:none}
 .key .j{font-size:clamp(14px,2.6vw,26px);font-weight:800}
 .key .l{position:absolute;bottom:6%;right:9%;font-size:clamp(9px,1.1vw,11px);font-weight:700;color:#8d95a3}
@@ -174,9 +177,9 @@ main{padding-block:28px 40px}
 .legend{display:flex;gap:8px 14px;flex-wrap:wrap;justify-content:center;margin-top:14px;font-size:13px;color:#aab1bd}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
 .legend b{color:#fff}
-@media (orientation:landscape) and (max-height:520px){header{position:static}.board{padding:6px 8px;border-radius:14px}.lcd{padding:4px 12px;margin:0 auto 4px;max-width:70%}.lcd .live{font-size:18px;height:26px;line-height:26px}.lcd .live small{font-size:12px}.lcd .why{display:none}.sclip{aspect-ratio:1000/400;overflow:hidden;width:min(100%,calc((100svh - 52px)*2.5));margin:0 auto}.steno{max-width:none;width:100%;margin-top:calc(-2% * 1)}.steno .zone{display:none}.pose{font-size:13px;margin-top:4px}}
+@media (orientation:landscape) and (max-height:520px){header{position:static}.board{padding:6px 8px;border-radius:14px}.lcd{padding:4px 12px;margin:0 auto 4px;max-width:70%}.lcd .live{font-size:18px;height:26px;line-height:26px}.lcd .live small{font-size:12px}.lcd .why{display:none}.sclip{aspect-ratio:1000/400;overflow:hidden;width:min(100%,calc((100svh - 52px)*2.5));margin:0 auto}.steno{max-width:none;width:100%;margin-top:calc(-2% * 1)}.pose{font-size:13px;margin-top:4px}}
 .rot{display:none;text-align:center;font-size:12.5px;color:#aab1bd;margin:-4px 0 6px}@media (max-width:600px) and (orientation:portrait){.rot{display:block}}
-@media(max-width:600px){.key .l{display:none}.key.down::after,.key.hint::after{display:none}.board{padding:12px 6px;border-radius:18px}.steno .zone{display:none}.lcd{margin-bottom:12px}}
+@media(max-width:600px){.key .l{display:none}.key.down::after,.key.hint::after{display:none}.board{padding:12px 6px;border-radius:18px}.lcd{margin-bottom:12px}}
 </style>
 <div class="wrap" id="kbSlot">
   <div class="board" id="board">
@@ -185,7 +188,7 @@ main{padding-block:28px 40px}
     <div class="pose" id="pose" aria-live="polite"></div>
     <div class="kbar"><button class="btn" id="vClear">한 단위 지우기</button><button class="btn pri" id="vCommit">입력</button><label class="hsw"><input type="checkbox" id="handsOn" checked><span class="hsw-t" aria-hidden="true"></span>손 보이기</label></div>
     <div class="legend"><span><i style="background:var(--cho)"></i>초성 · 왼손</span><span><i style="background:var(--jung)"></i>중성 · 엄지</span><span><i style="background:var(--jong)"></i>종성 · 오른손</span><span>PC·휴대폰 모두 키를 톡톡 골라 ‘입력’, 휴대폰은 여러 손가락으로 동시에 눌렀다 떼도 입력돼요</span></div>
-    <div class="legend" style="margin-top:6px;font-size:12px"><span><b>미공개 약어</b> = 실제 키보드엔 있는 약어</span><span><b>조합 중…</b> = 아직 아무것도 입력되지 않는 조합</span><span>일반 키보드: 키캡 오른쪽 아래 글자, 엄지 모음은 숫자 3~8</span></div>
+    <div class="legend" style="margin-top:6px;font-size:12px"><span><b>미공개 약어</b> = 실제 키보드엔 있는 약어</span><span><b>조합 중…</b> = 아직 아무것도 입력되지 않는 조합</span></div>
   </div>
 </div>
 
@@ -357,8 +360,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 // ---------- 키보드 ----------
 const P=v=>(v/10)+'%',PY=v=>(v/5.6)+'%';
 const FNAME={thumb:'엄지',index:'검지',middle:'중지',ring:'약지',pinky:'새끼'};
-$('keys').innerHTML=`<span class="zone" style="left:4%;top:0">왼손 · 초성</span><span class="zone" style="right:4%;top:0">오른손 · 종성</span><span class="zone" style="left:50%;top:39%;transform:translateX(-50%)">엄지 · 중성</span>`+
- LAYOUT.map(k=>`<button class="key ${k.role}${k.finger==='thumb'?' thumb':''}" data-k="${k.id}" data-fl="${k.hand==='L'?'왼':'오른'} ${FNAME[k.finger]}" ${k.off?'disabled':''} aria-label="${esc(k.jamo)} (${esc(LBL(k.id))})" style="left:${P(k.x)};top:${PY(k.y)};width:${P(k.w)};height:${PY(k.h)}"><span class="j">${k.jamo}</span><span class="l">${esc(LBL(k.id))}</span></button>`).join('')+'<canvas id="h3d" aria-hidden="true"></canvas>';
+const SECT=[['왼손',k=>k.hand==='L'&&k.finger!=='thumb'],['엄지',k=>k.finger==='thumb'],['오른손',k=>k.hand==='R'&&k.finger!=='thumb']].map(([name,f])=>{const ks=LAYOUT.filter(f),pd=8,x0=Math.min(...ks.map(k=>k.x))-pd,y0=Math.min(...ks.map(k=>k.y))-pd,x1=Math.max(...ks.map(k=>k.x+k.w))+pd,y1=Math.max(...ks.map(k=>k.y+k.h))+pd;
+  return `<div class="sector" aria-hidden="true" style="left:${P(x0)};top:${PY(y0)};width:${P(x1-x0)};height:${PY(y1-y0)}"><span>${name}</span></div>`}).join('');
+$('keys').innerHTML=SECT+
+ LAYOUT.map(k=>`<button class="key ${k.role}${k.finger==='thumb'?' thumb':''}" data-k="${k.id}" data-fl="${k.hand==='L'?'왼':'오른'} ${FNAME[k.finger]}" ${k.off?'disabled':''} aria-label="${esc(k.jamo)} (${esc(LBL(k.id))})" style="left:${P(k.x)};top:${PY(k.y)};width:${P(k.w)};height:${PY(k.h)}"><span class="j">${k.jamo}</span></button>`).join('')+'<canvas id="h3d" aria-hidden="true"></canvas>';
 
 // ---------- 손 모양: 3D 손(h3d)에 누를 키 위치를 넘김 ----------
 window.__h3dHome=(()=>{const c=id=>{const k=KEY[id];return[k.cx,k.y+k.h*0.5]};return{L:{pinky:c('KeyA'),ring:c('KeyS'),middle:c('KeyD'),index:c('KeyF'),thumb:c('Digit4')},R:{index:c('KeyJ'),middle:c('KeyK'),ring:c('KeyL'),pinky:c('Semicolon'),thumb:c('Digit7')}}})();
