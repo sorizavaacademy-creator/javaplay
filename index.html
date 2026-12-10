@@ -147,10 +147,12 @@ main{padding-block:28px 40px}
 .tag2{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:2px 7px;margin-left:8px;vertical-align:middle;color:#fff}
 .lcd .tag2{background:#fff!important;color:#1546c4!important}
 .steno{position:relative;width:100%;max-width:880px;margin:0 auto;aspect-ratio:1000/560;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-.steno .sector{position:absolute;border:2px solid #ffffff1f;background:#ffffff08;border-radius:18px;pointer-events:none}
-.steno .sector span{position:absolute;left:50%;top:0;transform:translate(-50%,-55%);padding:2px 12px;border-radius:999px;font-size:clamp(10px,1.3vw,13px);font-weight:800;letter-spacing:.04em;color:#c9cfda;background:#2a2e36;border:2px solid #ffffff1f;white-space:nowrap}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .steno .sector{border-color:#d5d9e0;background:#ffffff80}:root:not([data-theme=dark]) .steno .sector span{color:#5b6472;background:#f4f5f7;border-color:#d5d9e0}}
-:root[data-theme=light] .steno .sector{border-color:#d5d9e0;background:#ffffff80}:root[data-theme=light] .steno .sector span{color:#5b6472;background:#f4f5f7;border-color:#d5d9e0}
+.steno .sector{position:absolute;border:3px solid var(--sc);background:color-mix(in srgb,var(--sc) 14%,transparent);border-radius:20px;pointer-events:none}
+.steno .sector span{position:absolute;left:50%;top:-3px;transform:translate(-50%,-100%);padding:3px 16px;border-radius:999px;font-size:clamp(12px,1.7vw,17px);font-weight:800;letter-spacing:.04em;color:#fff;background:var(--sc);white-space:nowrap;box-shadow:0 3px 8px #0003}
+.steno .sL{--sc:#3a6df0}.steno .sT{--sc:#f2683c}.steno .sR{--sc:#14a387}
+.steno .sT span{top:auto;bottom:-3px;transform:translate(-50%,100%)}
+.steno .sector span{border-radius:10px 10px 0 0;padding:2px 18px 3px}.steno .sT span{border-radius:0 0 10px 10px}
+@media(max-width:600px){.steno .sector{border-width:2px;border-radius:12px}.steno .sector span{font-size:11px;padding:1px 10px 2px}}
 .key{position:absolute;border:0;border-radius:12%;padding:0;display:grid;place-items:center;background:linear-gradient(#fff,#e8ebf0);color:#1b1e24;box-shadow:0 3px 0 #8d95a3,0 6px 12px #0007;transition:transform .06s,box-shadow .06s,background .06s;touch-action:none}
 .key .j{font-size:clamp(14px,2.6vw,26px);font-weight:800}
 .key .l{position:absolute;bottom:6%;right:9%;font-size:clamp(9px,1.1vw,11px);font-weight:700;color:#8d95a3}
@@ -177,7 +179,7 @@ main{padding-block:28px 40px}
 .legend{display:flex;gap:8px 14px;flex-wrap:wrap;justify-content:center;margin-top:14px;font-size:13px;color:#aab1bd}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
 .legend b{color:#fff}
-@media (orientation:landscape) and (max-height:520px){header{position:static}.board{padding:6px 8px;border-radius:14px}.lcd{padding:4px 12px;margin:0 auto 4px;max-width:70%}.lcd .live{font-size:18px;height:26px;line-height:26px}.lcd .live small{font-size:12px}.lcd .why{display:none}.sclip{aspect-ratio:1000/400;overflow:hidden;width:min(100%,calc((100svh - 52px)*2.5));margin:0 auto}.steno{max-width:none;width:100%;margin-top:calc(-2% * 1)}.pose{font-size:13px;margin-top:4px}}
+@media (orientation:landscape) and (max-height:520px){header{position:static}.board{padding:6px 8px;border-radius:14px}.lcd{padding:4px 12px;margin:0 auto 4px;max-width:70%}.lcd .live{font-size:18px;height:26px;line-height:26px}.lcd .live small{font-size:12px}.lcd .why{display:none}.sclip{aspect-ratio:1000/430;overflow:hidden;width:min(100%,calc((100svh - 52px)*2.33));margin:0 auto}.steno{max-width:none;width:100%}.pose{font-size:13px;margin-top:4px}}
 .rot{display:none;text-align:center;font-size:12.5px;color:#aab1bd;margin:-4px 0 6px}@media (max-width:600px) and (orientation:portrait){.rot{display:block}}
 @media(max-width:600px){.key .l{display:none}.key.down::after,.key.hint::after{display:none}.board{padding:12px 6px;border-radius:18px}.lcd{margin-bottom:12px}}
 </style>
@@ -360,8 +362,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 // ---------- 키보드 ----------
 const P=v=>(v/10)+'%',PY=v=>(v/5.6)+'%';
 const FNAME={thumb:'엄지',index:'검지',middle:'중지',ring:'약지',pinky:'새끼'};
-const SECT=[['왼손',k=>k.hand==='L'&&k.finger!=='thumb'],['엄지',k=>k.finger==='thumb'],['오른손',k=>k.hand==='R'&&k.finger!=='thumb']].map(([name,f])=>{const ks=LAYOUT.filter(f),pd=8,x0=Math.min(...ks.map(k=>k.x))-pd,y0=Math.min(...ks.map(k=>k.y))-pd,x1=Math.max(...ks.map(k=>k.x+k.w))+pd,y1=Math.max(...ks.map(k=>k.y+k.h))+pd;
-  return `<div class="sector" aria-hidden="true" style="left:${P(x0)};top:${PY(y0)};width:${P(x1-x0)};height:${PY(y1-y0)}"><span>${name}</span></div>`}).join('');
+const SECT=[['왼손','sL',k=>k.hand==='L'&&k.finger!=='thumb'],['엄지','sT',k=>k.finger==='thumb'],['오른손','sR',k=>k.hand==='R'&&k.finger!=='thumb']].map(([name,cls,f])=>{const ks=LAYOUT.filter(f),pd=8,x0=Math.min(...ks.map(k=>k.x))-pd,y0=Math.min(...ks.map(k=>k.y))-pd,x1=Math.max(...ks.map(k=>k.x+k.w))+pd,y1=Math.max(...ks.map(k=>k.y+k.h))+pd;
+  return `<div class="sector ${cls}" aria-hidden="true" style="left:${P(x0)};top:${PY(y0)};width:${P(x1-x0)};height:${PY(y1-y0)}"><span>${name}</span></div>`}).join('');
 $('keys').innerHTML=SECT+
  LAYOUT.map(k=>`<button class="key ${k.role}${k.finger==='thumb'?' thumb':''}" data-k="${k.id}" data-fl="${k.hand==='L'?'왼':'오른'} ${FNAME[k.finger]}" ${k.off?'disabled':''} aria-label="${esc(k.jamo)} (${esc(LBL(k.id))})" style="left:${P(k.x)};top:${PY(k.y)};width:${P(k.w)};height:${PY(k.h)}"><span class="j">${k.jamo}</span></button>`).join('')+'<canvas id="h3d" aria-hidden="true"></canvas>';
 
