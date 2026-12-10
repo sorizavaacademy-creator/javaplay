@@ -174,14 +174,14 @@ main{padding-block:28px 40px}
 .legend{display:flex;gap:8px 14px;flex-wrap:wrap;justify-content:center;margin-top:14px;font-size:13px;color:#aab1bd}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
 .legend b{color:#fff}
-@media (orientation:landscape) and (max-height:520px){header{position:static}.steno{max-width:calc((100svh - 96px)*1.786)}.lcd{padding:6px 12px;margin-bottom:6px}.lcd .live{font-size:20px;height:28px;line-height:28px}.lcd .why{font-size:12px;height:16px;line-height:16px;-webkit-line-clamp:1}.board{padding:8px}}
+@media (orientation:landscape) and (max-height:520px){header{position:static}.board{padding:6px 8px;border-radius:14px}.lcd{padding:4px 12px;margin:0 auto 4px;max-width:70%}.lcd .live{font-size:18px;height:26px;line-height:26px}.lcd .live small{font-size:12px}.lcd .why{display:none}.sclip{aspect-ratio:1000/400;overflow:hidden;width:min(100%,calc((100svh - 52px)*2.5));margin:0 auto}.steno{max-width:none;width:100%;margin-top:calc(-2% * 1)}.steno .zone{display:none}.pose{font-size:13px;margin-top:4px}}
 .rot{display:none;text-align:center;font-size:12.5px;color:#aab1bd;margin:-4px 0 6px}@media (max-width:600px) and (orientation:portrait){.rot{display:block}}
 @media(max-width:600px){.key .l{display:none}.key.down::after,.key.hint::after{display:none}.board{padding:12px 6px;border-radius:18px}.steno .zone{display:none}.lcd{margin-bottom:12px}}
 </style>
 <div class="wrap" id="kbSlot">
   <div class="board" id="board">
     <div class="lcd" role="status"><div class="live" id="live" aria-live="polite">&nbsp;</div><div class="why" id="why" aria-live="polite"></div></div>
-    <div class="rot">휴대폰을 가로로 돌리면 키가 더 커져요</div><div class="steno" id="keys"></div>
+    <div class="rot">휴대폰을 가로로 돌리면 키가 더 커져요</div><div class="sclip"><div class="steno" id="keys"></div></div>
     <div class="pose" id="pose" aria-live="polite"></div>
     <div class="kbar"><button class="btn" id="vClear">지우기</button><button class="btn pri" id="vCommit">입력</button><label class="hsw"><input type="checkbox" id="handsOn" checked><span class="hsw-t" aria-hidden="true"></span>손 보이기</label></div>
     <div class="legend"><span><i style="background:var(--cho)"></i>초성 · 왼손</span><span><i style="background:var(--jung)"></i>중성 · 엄지</span><span><i style="background:var(--jong)"></i>종성 · 오른손</span><span>PC·휴대폰 모두 키를 톡톡 골라 ‘입력’, 휴대폰은 여러 손가락으로 동시에 눌렀다 떼도 입력돼요</span></div>
@@ -415,6 +415,8 @@ const endTouch=e=>{if(!touch.has(e.pointerId))return;touch.delete(e.pointerId);i
 addEventListener('pointerup',endTouch);addEventListener('pointercancel',endTouch);
 $('keys').addEventListener('click',e=>{if(e.detail!==0)return;const b=e.target.closest('.key');if(!b)return;const k=b.dataset.k;chord.has(k)?chord.delete(k):chord.add(k);paint()});
 $('vCommit').onclick=commit;
+{const fit=window.__fitLand=()=>{if(matchMedia('(orientation:landscape) and (max-height:520px)').matches&&S.step===2)$('board').scrollIntoView({block:'start'})};
+ matchMedia('(orientation:landscape)').addEventListener('change',()=>setTimeout(fit,350))}
 {const set=(open,scroll)=>{$('guide2').hidden=!open;$('guideOpen').hidden=open;if(innerWidth<=600)$('freeNote').hidden=!open;try{localStorage.setItem('jp_guide',open?'1':'0')}catch(_){}
   if(!open&&scroll&&innerWidth<=600)$('board').scrollIntoView({behavior:'smooth',block:'start'})};
  let open=true;try{open=localStorage.getItem('jp_guide')!=='0'}catch(_){}set(open,false);
@@ -574,7 +576,7 @@ function go(n){
   $('kbSlot').hidden=!((GAME&&n===1)||n===2||(n===3&&S.r1&&!S.r2));
   setHint(null);
   if(n===1){runDemo()}
-  if(n===2){if(m2i<M2.length)showM2()}
+  if(n===2){if(m2i<M2.length)showM2();setTimeout(()=>window.__fitLand&&window.__fitLand(),60)}
   if(n===3&&S.r1&&!S.r2)showM3();
   if(n===4)showResult();
   if(n===5)S.max=5;
