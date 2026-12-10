@@ -135,9 +135,12 @@ main{padding-block:28px 40px}
 .lcd .live{font-size:clamp(22px,3vw,30px);font-weight:800;min-height:40px;line-height:1.3;overflow-wrap:anywhere}
 .lcd .live small{font-size:14px;font-weight:500;color:#dbe6ff;margin-left:8px}
 .lcd .why{color:#e3ebff;font-size:14px;min-height:20px;margin-top:2px}
+/* 글자가 바뀌어도 높이가 그대로(키보드가 밀리지 않게) */
+.lcd .live{height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lcd .why{height:38px;line-height:19px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+@media (max-width:560px){.lcd .live{font-size:22px;height:32px;line-height:32px}.lcd .live small{font-size:12px}.lcd .why{font-size:12.5px;height:34px;line-height:17px}.lcd{padding:10px 14px}}
 .tag2{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:2px 7px;margin-left:8px;vertical-align:middle;color:#fff}
 .lcd .tag2{background:#fff!important;color:#1546c4!important}
-.steno{position:relative;width:100%;max-width:880px;margin:0 auto;aspect-ratio:1000/560;touch-action:none;user-select:none;-webkit-user-select:none}
+.steno{position:relative;width:100%;max-width:880px;margin:0 auto;aspect-ratio:1000/560;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .steno .zone{position:absolute;font-size:12px;color:#aab1bd;font-weight:700;letter-spacing:.02em}
 .key{position:absolute;border:0;border-radius:12%;padding:0;display:grid;place-items:center;background:linear-gradient(#fff,#e8ebf0);color:#1b1e24;box-shadow:0 3px 0 #8d95a3,0 6px 12px #0007;transition:transform .06s,box-shadow .06s,background .06s;touch-action:none}
 .key .j{font-size:clamp(14px,2.6vw,26px);font-weight:800}
@@ -173,7 +176,7 @@ main{padding-block:28px 40px}
     <div class="steno" id="keys"></div>
     <div class="pose" id="pose" aria-live="polite"></div>
     <div class="kbar"><button class="btn" id="vClear">지우기</button><button class="btn pri" id="vCommit">입력</button><label class="hsw"><input type="checkbox" id="handsOn" checked><span class="hsw-t" aria-hidden="true"></span>손 보이기</label></div>
-    <div class="legend"><span><i style="background:var(--cho)"></i>초성 · 왼손</span><span><i style="background:var(--jung)"></i>중성 · 엄지</span><span><i style="background:var(--jong)"></i>종성 · 오른손</span><span>PC는 키를 클릭해 고른 뒤 ‘입력’, 태블릿·휴대폰은 손가락으로 동시에</span></div>
+    <div class="legend"><span><i style="background:var(--cho)"></i>초성 · 왼손</span><span><i style="background:var(--jung)"></i>중성 · 엄지</span><span><i style="background:var(--jong)"></i>종성 · 오른손</span><span>PC·휴대폰 모두 키를 톡톡 골라 ‘입력’, 휴대폰은 여러 손가락으로 동시에 눌렀다 떼도 입력돼요</span></div>
     <div class="legend" style="margin-top:6px;font-size:12px"><span><b>미공개 약어</b> = 실제 키보드엔 있는 약어</span><span><b>조합 중…</b> = 아직 아무것도 입력되지 않는 조합</span><span>일반 키보드: 키캡 오른쪽 아래 글자, 엄지 모음은 숫자 3~8</span></div>
   </div>
 </div>
@@ -385,19 +388,29 @@ const maybeCommit=()=>{if(!down.size&&!touch.size)commit()};
 addEventListener('keyup',e=>{if(!down.has(e.code))return;down.delete(e.code);maybeCommit()});
 addEventListener('blur',()=>{down.clear();touch.clear();chord.clear();paint()});
 // 마우스: 클릭으로 고르고 '입력'. 터치·펜: 여러 손가락 동시 누름, 모두 떼면 입력.
+// 터치: 가장 가까운 키를 찾아 줌(키 사이 틈이나 손 그림 위를 눌러도 인식)
+const keyAt=(x,y)=>{const r=$('keys').getBoundingClientRect(),bx=(x-r.left)/r.width*1000,by=(y-r.top)/r.height*560;let best=null,bd=1e9;
+  for(const k of LAYOUT){if(k.off)continue;const dx=Math.max(k.x-bx,0,bx-(k.x+k.w)),dy=Math.max(k.y-by,0,by-(k.y+k.h)),d=Math.hypot(dx,dy);if(d<bd){bd=d;best=k}}return bd<=14?best.id:null};
+let gest=null; // 한 번의 터치 동작: 처음 누른 순간의 선택 상태, 동시에 닿은 손가락 최대 수
 $('keys').addEventListener('pointerdown',e=>{
-  const b=e.target.closest('.key');if(!b)return;const k=b.dataset.k;
-  if(e.pointerType==='mouse'){chord.has(k)?chord.delete(k):chord.add(k);paint();return}
-  e.preventDefault();touch.set(e.pointerId,k);chord.add(k);paint();
+  if(e.pointerType==='mouse'){const b=e.target.closest('.key');if(!b)return;const k=b.dataset.k;chord.has(k)?chord.delete(k):chord.add(k);paint();return}
+  const k=keyAt(e.clientX,e.clientY);if(!k)return;e.preventDefault();
+  try{$('keys').releasePointerCapture&&$('keys').releasePointerCapture(e.pointerId)}catch(_){}
+  if(!touch.size)gest={pre:new Set(chord),max:0,keys:[]};
+  touch.set(e.pointerId,k);gest.keys.push(k);gest.max=Math.max(gest.max,touch.size);chord.add(k);paint();
 });
-const endTouch=e=>{if(!touch.has(e.pointerId))return;touch.delete(e.pointerId);maybeCommit()};
+const endTouch=e=>{if(!touch.has(e.pointerId))return;touch.delete(e.pointerId);if(touch.size||!gest)return;
+  const g=gest;gest=null;
+  if(g.max>=2){commit();return}               // 여러 손가락 동시 → 떼는 순간 입력
+  const k=g.keys[0];if(g.pre.has(k))chord.delete(k);paint(); // 한 손가락 톡 → 고르기/빼기, '입력'으로 확정
+};
 addEventListener('pointerup',endTouch);addEventListener('pointercancel',endTouch);
 $('keys').addEventListener('click',e=>{if(e.detail!==0)return;const b=e.target.closest('.key');if(!b)return;const k=b.dataset.k;chord.has(k)?chord.delete(k):chord.add(k);paint()});
 $('vCommit').onclick=commit;
 function clearLcd(){chord.clear();lastWhy='';hintKeys=null;hintLabel='';lcdFree=false;paint()}
 $('vClear').onclick=clearLcd;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&[1,2,3].includes(S.step)&&e.target.tagName!=='INPUT')clearLcd()});
-{let on=true;try{on=localStorage.getItem('jp_hands')!=='0'}catch(_){}$('handsOn').checked=on;window.__handsOn=on;
+{let on=!matchMedia('(pointer:coarse)').matches;try{const v=localStorage.getItem('jp_hands');if(v!==null)on=v!=='0'}catch(_){}$('handsOn').checked=on;window.__handsOn=on;
 $('handsOn').addEventListener('change',e=>{window.__handsOn=e.target.checked;try{localStorage.setItem('jp_hands',e.target.checked?'1':'0')}catch(_){}window.H3D&&window.H3D.refresh()})}
 
 // ---------- 미션 공통 ----------
