@@ -50,6 +50,12 @@ main{padding-block:28px 40px}
 .kicker{font-size:14px;font-weight:700;color:var(--cho)}
 .stage h2{font-size:clamp(28px,4.4vw,44px);margin:6px 0 10px}
 .lede{color:var(--mute);max-width:72ch;margin:0 0 22px;line-height:1.75}
+.guide{background:var(--card,#fff);border:2px solid var(--cho);border-radius:16px;padding:14px 18px 16px;margin:0 0 18px;max-width:820px}
+.guide .ghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;color:var(--cho)}
+.gclose{font:inherit;font-size:14px;font-weight:700;border:0;background:var(--cho);color:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;min-height:36px}
+.gopen{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;padding:6px 14px;margin:0 0 12px;cursor:pointer}
+@media(max-width:600px){.guide{padding:12px 14px;font-size:14px}.guide .lede{font-size:14px;line-height:1.6}}
+
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:22px}
 @media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--card);border-radius:18px;padding:20px}
@@ -100,10 +106,10 @@ main{padding-block:28px 40px}
 <section class="stage" id="s2">
   <div class="kicker">STEP 02 · 체험하기</div>
   <h2>자바맥스 배열로 자유롭게 눌러 보세요</h2>
-  <p class="lede">키를 모두 누른 뒤 손을 떼면 입력됩니다.<br>키캡 색이 역할을 알려줍니다. <b style="color:var(--cho)">파랑</b>은 초성, <b style="color:var(--jung)">코랄</b>은 중성, <b style="color:var(--jong)">청록</b>은 종성이에요.<br>글자도 약어도 왼손·엄지·오른손 키를 정해진 조합으로 함께 누릅니다.<br>글자 예: 한 = 왼손 ㅎ + 엄지 ㅏ + 오른손 ㄴ<br>약어 예: 미국 = 왼손 ㅁ + 오른손 ㄲ, 감사합니다. = 왼손 ㅅ·ㄱ + 엄지 ㅏ + 오른손 ㅂ·ㅈ<br>누르는 순간 어느 손가락이 어디를 누르는지 손 모양이 겹쳐 보입니다.</p>
+  <div class="guide" id="guide2" role="note"><div class="ghead"><b>사용 안내</b><button type="button" class="gclose" id="guideClose" aria-label="사용 안내 닫기">닫기 ✕</button></div><p class="lede" style="margin:0">키를 모두 누른 뒤 손을 떼면 입력됩니다.<br>키캡 색이 역할을 알려줍니다. <b style="color:var(--cho)">파랑</b>은 초성, <b style="color:var(--jung)">코랄</b>은 중성, <b style="color:var(--jong)">청록</b>은 종성이에요.<br>글자도 약어도 왼손·엄지·오른손 키를 정해진 조합으로 함께 누릅니다.<br>글자 예: 한 = 왼손 ㅎ + 엄지 ㅏ + 오른손 ㄴ<br>약어 예: 미국 = 왼손 ㅁ + 오른손 ㄲ, 감사합니다. = 왼손 ㅅ·ㄱ + 엄지 ㅏ + 오른손 ㅂ·ㅈ<br>누르는 순간 어느 손가락이 어디를 누르는지 손 모양이 겹쳐 보입니다.</p></div><button type="button" class="gopen" id="guideOpen" hidden>사용 안내 보기</button>
   <div class="mission" id="m2"><div><div class="tag" id="m2tag"></div><div class="target" id="m2target"></div><div class="note" id="m2desc"></div></div>
     <div><div class="hint" id="m2hint"></div><div class="feedback" id="fb2" aria-live="polite"></div></div></div>
-  <div class="panel" id="free" hidden style="margin-bottom:14px"><h3>자유 입력 · 체험용 약어 47개 (기호·숫자 포함)</h3><p class="note" style="margin:4px 0 10px">아무 조합이나 눌러 보세요.<br>약어장에 있는 조합이면 단어가, 아니면 글자가 입력됩니다.<br>예: ㅁ + ㄲ = 미국, 엄지 ㅜ + (ㅋ) = 우리, 동시 약어 ㄱ + ㅏ + ㄴ·ㅇ = 가는</p><details style="margin:0 0 10px"><summary style="cursor:pointer;font-weight:700;min-height:32px">기호·숫자 치는 법</summary><table style="border-collapse:collapse;font-size:15px;margin-top:6px"><tbody>
+  <div class="panel" id="free" hidden style="margin-bottom:14px"><h3>자유 입력 · 체험용 약어 47개 (기호·숫자 포함)</h3><p class="note" id="freeNote" style="margin:4px 0 10px">아무 조합이나 눌러 보세요.<br>약어장에 있는 조합이면 단어가, 아니면 글자가 입력됩니다.<br>예: ㅁ + ㄲ = 미국, 엄지 ㅜ + (ㅋ) = 우리, 동시 약어 ㄱ + ㅏ + ㄴ·ㅇ = 가는</p><details style="margin:0 0 10px"><summary style="cursor:pointer;font-weight:700;min-height:32px">기호·숫자 치는 법</summary><table style="border-collapse:collapse;font-size:15px;margin-top:6px"><tbody>
 <tr><td style="padding:4px 12px 4px 0;font-weight:700">숫자 1~5</td><td>왼손 윗줄 키 하나씩: ㅊ 1 · ㅌ 2 · ㅋ 3 · ㅂ 4 · ㅍ 5</td></tr>
 <tr><td style="padding:4px 12px 4px 0;font-weight:700">숫자 6~0</td><td>오른손 윗줄 키 하나씩: ㄲ 6 · ㅎ 7 · ㅌ 8 · ㅊ 9 · ㅍ 0</td></tr>
 <tr><td style="padding:4px 12px 4px 0;font-weight:700">. ,</td><td>오른손 ㅇ+ㅁ 마침표 · 오른손 ㅎ+ㅌ+ㅊ 쉼표 (띄어쓰기 없이는 (ㅋ)를 함께)</td></tr>
@@ -168,12 +174,14 @@ main{padding-block:28px 40px}
 .legend{display:flex;gap:8px 14px;flex-wrap:wrap;justify-content:center;margin-top:14px;font-size:13px;color:#aab1bd}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
 .legend b{color:#fff}
+@media (orientation:landscape) and (max-height:520px){header{position:static}.steno{max-width:calc((100svh - 96px)*1.786)}.lcd{padding:6px 12px;margin-bottom:6px}.lcd .live{font-size:20px;height:28px;line-height:28px}.lcd .why{font-size:12px;height:16px;line-height:16px;-webkit-line-clamp:1}.board{padding:8px}}
+.rot{display:none;text-align:center;font-size:12.5px;color:#aab1bd;margin:-4px 0 6px}@media (max-width:600px) and (orientation:portrait){.rot{display:block}}
 @media(max-width:600px){.key .l{display:none}.key.down::after,.key.hint::after{display:none}.board{padding:12px 6px;border-radius:18px}.steno .zone{display:none}.lcd{margin-bottom:12px}}
 </style>
 <div class="wrap" id="kbSlot">
   <div class="board" id="board">
     <div class="lcd" role="status"><div class="live" id="live" aria-live="polite">&nbsp;</div><div class="why" id="why" aria-live="polite"></div></div>
-    <div class="steno" id="keys"></div>
+    <div class="rot">휴대폰을 가로로 돌리면 키가 더 커져요</div><div class="steno" id="keys"></div>
     <div class="pose" id="pose" aria-live="polite"></div>
     <div class="kbar"><button class="btn" id="vClear">지우기</button><button class="btn pri" id="vCommit">입력</button><label class="hsw"><input type="checkbox" id="handsOn" checked><span class="hsw-t" aria-hidden="true"></span>손 보이기</label></div>
     <div class="legend"><span><i style="background:var(--cho)"></i>초성 · 왼손</span><span><i style="background:var(--jung)"></i>중성 · 엄지</span><span><i style="background:var(--jong)"></i>종성 · 오른손</span><span>PC·휴대폰 모두 키를 톡톡 골라 ‘입력’, 휴대폰은 여러 손가락으로 동시에 눌렀다 떼도 입력돼요</span></div>
@@ -407,10 +415,14 @@ const endTouch=e=>{if(!touch.has(e.pointerId))return;touch.delete(e.pointerId);i
 addEventListener('pointerup',endTouch);addEventListener('pointercancel',endTouch);
 $('keys').addEventListener('click',e=>{if(e.detail!==0)return;const b=e.target.closest('.key');if(!b)return;const k=b.dataset.k;chord.has(k)?chord.delete(k):chord.add(k);paint()});
 $('vCommit').onclick=commit;
+{const set=(open,scroll)=>{$('guide2').hidden=!open;$('guideOpen').hidden=open;if(innerWidth<=600)$('freeNote').hidden=!open;try{localStorage.setItem('jp_guide',open?'1':'0')}catch(_){}
+  if(!open&&scroll&&innerWidth<=600)$('board').scrollIntoView({behavior:'smooth',block:'start'})};
+ let open=true;try{open=localStorage.getItem('jp_guide')!=='0'}catch(_){}set(open,false);
+ $('guideClose').onclick=()=>set(false,true);$('guideOpen').onclick=()=>set(true,false)}
 function clearLcd(){chord.clear();lastWhy='';hintKeys=null;hintLabel='';lcdFree=false;paint()}
 $('vClear').onclick=clearLcd;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&[1,2,3].includes(S.step)&&e.target.tagName!=='INPUT')clearLcd()});
-{let on=!matchMedia('(pointer:coarse)').matches;try{const v=localStorage.getItem('jp_hands');if(v!==null)on=v!=='0'}catch(_){}$('handsOn').checked=on;window.__handsOn=on;
+{let on=true;try{const v=localStorage.getItem('jp_hands');if(v!==null)on=v!=='0'}catch(_){}$('handsOn').checked=on;window.__handsOn=on;
 $('handsOn').addEventListener('change',e=>{window.__handsOn=e.target.checked;try{localStorage.setItem('jp_hands',e.target.checked?'1':'0')}catch(_){}window.H3D&&window.H3D.refresh()})}
 
 // ---------- 미션 공통 ----------
