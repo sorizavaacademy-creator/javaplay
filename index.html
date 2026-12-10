@@ -115,7 +115,7 @@ main{padding-block:28px 40px}
 <tr><td style="padding:4px 12px 4px 0;font-weight:700">. ,</td><td>오른손 ㅇ+ㅁ 마침표 · 오른손 ㅎ+ㅌ+ㅊ 쉼표 (띄어쓰기 없이는 (ㅋ)를 함께)</td></tr>
 <tr><td style="padding:4px 12px 4px 0;font-weight:700">? ! %</td><td>왼손 ㄹ+ㄴ+ㅎ 물음표 · 왼손 ㄷ+ㅈ+ㄱ 느낌표 · 왼손 ㅌ+ㅋ+ㅂ 퍼센트</td></tr>
 <tr><td style="padding:4px 12px 4px 0;font-weight:700">( )</td><td>왼손 ㄴ+ㅎ+ㅢ 여는 괄호 · 오른손 ㅆ+ㅇ+ㅁ 닫는 괄호</td></tr>
-</tbody></table></details><div class="row" id="tryRow" style="margin:0 0 10px"><span class="note">따라 해 보기:</span></div><div id="freeOut" style="min-height:56px;font-size:24px;font-weight:700;white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:10px 14px"></div><div class="row" style="margin-top:10px"><button class="btn" id="freeBack">한 단위 지우기</button><button class="btn" id="freeClear">모두 지우기</button></div></div>
+</tbody></table></details><div class="row" id="tryRow" style="margin:0 0 10px"><span class="note">따라 해 보기:</span></div><div id="freeOut" style="min-height:56px;font-size:24px;font-weight:700;white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:10px 14px"></div><div class="row" style="margin-top:10px"><button class="btn" id="freeClear">모두 지우기</button></div></div>
 </section>
 
 <!-- STEP 03 -->
@@ -183,7 +183,7 @@ main{padding-block:28px 40px}
     <div class="lcd" role="status"><div class="live" id="live" aria-live="polite">&nbsp;</div><div class="why" id="why" aria-live="polite"></div></div>
     <div class="rot">휴대폰을 가로로 돌리면 키가 더 커져요</div><div class="sclip"><div class="steno" id="keys"></div></div>
     <div class="pose" id="pose" aria-live="polite"></div>
-    <div class="kbar"><button class="btn" id="vClear">지우기</button><button class="btn pri" id="vCommit">입력</button><label class="hsw"><input type="checkbox" id="handsOn" checked><span class="hsw-t" aria-hidden="true"></span>손 보이기</label></div>
+    <div class="kbar"><button class="btn" id="vClear">한 단위 지우기</button><button class="btn pri" id="vCommit">입력</button><label class="hsw"><input type="checkbox" id="handsOn" checked><span class="hsw-t" aria-hidden="true"></span>손 보이기</label></div>
     <div class="legend"><span><i style="background:var(--cho)"></i>초성 · 왼손</span><span><i style="background:var(--jung)"></i>중성 · 엄지</span><span><i style="background:var(--jong)"></i>종성 · 오른손</span><span>PC·휴대폰 모두 키를 톡톡 골라 ‘입력’, 휴대폰은 여러 손가락으로 동시에 눌렀다 떼도 입력돼요</span></div>
     <div class="legend" style="margin-top:6px;font-size:12px"><span><b>미공개 약어</b> = 실제 키보드엔 있는 약어</span><span><b>조합 중…</b> = 아직 아무것도 입력되지 않는 조합</span><span>일반 키보드: 키캡 오른쪽 아래 글자, 엄지 모음은 숫자 3~8</span></div>
   </div>
@@ -422,7 +422,7 @@ $('vCommit').onclick=commit;
  let open=true;try{open=localStorage.getItem('jp_guide')!=='0'}catch(_){}set(open,false);
  $('guideClose').onclick=()=>set(false,true);$('guideOpen').onclick=()=>set(true,false)}
 function clearLcd(){chord.clear();lastWhy='';hintKeys=null;hintLabel='';lcdFree=false;paint()}
-$('vClear').onclick=()=>{if(chord.size||hintKeys||S.step!==2){clearLcd();return}undoOne()}; // 고르던 키·안내가 있으면 그것만 취소, 없으면 마지막 입력 한 단위 지우기
+$('vClear').onclick=()=>{if(S.step!==2){clearLcd();return}undoOne()}; // 한 단위 지우기: 마지막 입력 한 단위 + 키 선택·안내·파란 창 함께 비움
 addEventListener('keydown',e=>{if(e.key==='Escape'&&[1,2,3].includes(S.step)&&e.target.tagName!=='INPUT')clearLcd()});
 {let on=true;try{const v=localStorage.getItem('jp_hands');if(v!==null)on=v!=='0'}catch(_){}$('handsOn').checked=on;window.__handsOn=on;
 $('handsOn').addEventListener('change',e=>{window.__handsOn=e.target.checked;try{localStorage.setItem('jp_hands',e.target.checked?'1':'0')}catch(_){}window.H3D&&window.H3D.refresh()})}
@@ -448,7 +448,7 @@ $('tryRow').insertAdjacentHTML('beforeend',TRY.map(([t],i)=>`<button class="btn"
 $('tryRow').addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(!b)return;setHint(TRY[+b.dataset.try][1],TRY[+b.dataset.try][0]);$('board').scrollIntoView({behavior:'smooth',block:'center'})});
 // 지우기 버튼 3개 연동: 어느 것을 눌러도 키 선택·따라 해 보기 안내·파란 창이 함께 비워짐
 const undoOne=()=>{freeBuf.pop();renderFree();clearLcd()};
-$('freeBack').onclick=undoOne;
+
 $('freeClear').onclick=()=>{freeBuf.length=0;renderFree();clearLcd()};
 function showM2(){
   const m=M2[m2i];$('m2').classList.remove('win');
