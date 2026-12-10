@@ -422,7 +422,7 @@ $('vCommit').onclick=commit;
  let open=true;try{open=localStorage.getItem('jp_guide')!=='0'}catch(_){}set(open,false);
  $('guideClose').onclick=()=>set(false,true);$('guideOpen').onclick=()=>set(true,false)}
 function clearLcd(){chord.clear();lastWhy='';hintKeys=null;hintLabel='';lcdFree=false;paint()}
-$('vClear').onclick=clearLcd;
+$('vClear').onclick=()=>{if(chord.size||hintKeys||S.step!==2){clearLcd();return}undoOne()}; // 고르던 키·안내가 있으면 그것만 취소, 없으면 마지막 입력 한 단위 지우기
 addEventListener('keydown',e=>{if(e.key==='Escape'&&[1,2,3].includes(S.step)&&e.target.tagName!=='INPUT')clearLcd()});
 {let on=true;try{const v=localStorage.getItem('jp_hands');if(v!==null)on=v!=='0'}catch(_){}$('handsOn').checked=on;window.__handsOn=on;
 $('handsOn').addEventListener('change',e=>{window.__handsOn=e.target.checked;try{localStorage.setItem('jp_hands',e.target.checked?'1':'0')}catch(_){}window.H3D&&window.H3D.refresh()})}
@@ -446,7 +446,10 @@ let freeText='';function renderFree(){let o='';for(const u of freeBuf){if(u.star
 const TRY=[['한',['KeyV','Digit4','KeyJ']],['꽃',['KeyF','KeyV','Digit3','KeyO']],['미국',['KeyZ','KeyY']],['감사합니다.',['KeyA','KeyF','Digit4','Semicolon','Slash']],['할 수',['KeyV','Digit4','KeyK','KeyL']],['1',['KeyQ']],['띄어쓰기',['KeyJ','KeyK']]];
 $('tryRow').insertAdjacentHTML('beforeend',TRY.map(([t],i)=>`<button class="btn" data-try="${i}" style="min-height:38px;padding:6px 14px">${t}</button>`).join(''));
 $('tryRow').addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(!b)return;setHint(TRY[+b.dataset.try][1],TRY[+b.dataset.try][0]);$('board').scrollIntoView({behavior:'smooth',block:'center'})});
-$('freeBack').onclick=()=>{freeBuf.pop();renderFree()};$('freeClear').onclick=()=>{freeBuf.length=0;renderFree()};
+// 지우기 버튼 3개 연동: 어느 것을 눌러도 키 선택·따라 해 보기 안내·파란 창이 함께 비워짐
+const undoOne=()=>{freeBuf.pop();renderFree();clearLcd()};
+$('freeBack').onclick=undoOne;
+$('freeClear').onclick=()=>{freeBuf.length=0;renderFree();clearLcd()};
 function showM2(){
   const m=M2[m2i];$('m2').classList.remove('win');
   $('m2tag').textContent=m.tag;$('m2desc').textContent=m.desc;
