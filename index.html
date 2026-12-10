@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JAVA PLAY 속기 체험</title>
+<meta name="claude:search" content="JAVA PLAY는 속기키보드 자바맥스 배열을 화면에 그대로 옮겨, 여러 키를 동시에 눌러 글자와 약어를 입력해 보는 웹 체험 페이지입니다. 누를 때마다 손 모양과 입력 원리가 표시되고, 미션·챌린지·결과 카드·제품 안내로 이어집니다. 속기 체험관, 타자 게임 형식입니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* VOICE: 친절한 체험관 안내원, 짧고 경쾌한 문장
+   IDEA: 속기 키보드의 키캡 트레이. 화면 전체가 하나의 입력 장비처럼 동작
+   PICTURE: 색으로 구역이 나뉜 키캡 키보드, 누르는 순간 키가 눌리고 글자가 찍힘
+   COLOUR and TYPE: 흰 바탕 + 흑연색 트레이, 초성 파랑, 중성 코랄, 종성 청록, 약어 보라 / Pretendard
+   LAYOUT: 상단 진행 바, 단계별 한 화면, 미션 카드 아래 키보드 고정 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121419);--ink:light-dark(#15171c,#eef0f4);--mute:light-dark(#5d6370,#a3a9b6);--line:light-dark(#e3e6ec,#2a2e37);--card:light-dark(#f6f7f9,#1b1e25);--tray:light-dark(#1d2027,#0a0b0e);--cap:light-dark(#ffffff,#2a2e38);--capink:light-dark(#15171c,#eef0f4);--cho:#2f6bff;--jung:#ff6a3d;--jong:#0fa39a;--abbr:#8a5cf6;--ok:#0fa39a;--bad:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+h1,h2,h3{line-height:1.12;text-wrap:balance;margin:0}
+button{font:inherit;cursor:pointer}
+.btn{min-height:44px;padding:10px 20px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600}
+.btn.pri{background:var(--cho);border-color:var(--cho);color:#fff}
+.btn:focus-visible,.key:focus-visible,input:focus-visible{outline:3px solid var(--abbr);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 max(4vw,16px)}
+.note{font-size:13px;color:var(--mute)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.hd{display:flex;align-items:center;gap:16px;padding-block:12px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.02em}.logo b{color:var(--cho)}
+.steps{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.steps button{border:0;background:var(--card);color:var(--mute);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;min-height:34px}
+.steps button.on{background:var(--ink);color:var(--bg)}.steps button.done{color:var(--ok)}
+</style>
+<header><div class="wrap hd">
+  <div class="logo">JAVA <b>PLAY</b></div>
+  <span class="note" style="display:var(--tagline,inline)">누구나 경험하는 속기</span>
+  <nav class="steps" id="steps" aria-label="체험 단계"></nav>
+</div></header>
+
+<style>
+main{padding-block:28px 40px}
+.stage{display:none}.stage.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.kicker{font-size:14px;font-weight:700;color:var(--cho)}
+.stage h2{font-size:clamp(28px,4.4vw,44px);margin:6px 0 10px}
+.lede{color:var(--mute);max-width:72ch;margin:0 0 22px;line-height:1.75}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:22px}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border-radius:18px;padding:20px}
+.panel h3{font-size:18px;margin-bottom:4px}
+.demo{display:flex;align-items:center;gap:8px;min-height:84px;flex-wrap:wrap;margin-top:12px}
+.mini{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:20px;background:var(--cap);color:var(--capink);box-shadow:0 3px 0 var(--line);opacity:.35;transition:.2s}
+.mini.lit{opacity:1;transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.arrow{color:var(--mute)}.big{font-size:40px;font-weight:800;margin-left:8px;opacity:0;transition:.25s}.big.lit{opacity:1}
+.count{font-size:13px;color:var(--mute);margin-top:6px}
+.mission{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;border:2px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:14px}
+.mission.win{border-color:var(--ok)}
+.mission .tag{font-size:13px;font-weight:700;color:var(--mute)}
+.target{font-size:clamp(28px,5vw,42px);font-weight:800;letter-spacing:.02em}
+.target span{color:var(--line)}.target span.got{color:var(--ink)}.target span.next{color:var(--mute);text-decoration:underline 3px var(--cho);text-underline-offset:8px}
+.hint{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{border-radius:8px;padding:3px 9px;font-weight:700;font-size:14px;color:#fff}
+.feedback{min-height:24px;font-weight:600}.feedback.ok{color:var(--ok)}.feedback.bad{color:var(--bad)}
+.shake{animation:shake .3s}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+</style>
+<main class="wrap">
+
+<!-- STEP 01 -->
+<section class="stage" id="s1">
+  <div class="kicker">STEP 01 · 이해하기</div>
+  <h2>속기는 한 글자를 한 번에 누릅니다</h2>
+  <p class="lede">일반 타자는 자음과 모음을 하나씩 차례로 칩니다.<br>속기는 초성·중성·종성 키를 동시에 눌렀다 떼는 순간 글자 하나가 완성됩니다.</p>
+  <div class="two">
+    <div class="panel"><h3>일반 입력 · 순차</h3><div class="note">한 글자씩 입력</div>
+      <div class="demo" id="seqDemo"><div class="mini">ㅎ</div><span class="arrow">→</span><div class="mini">ㅏ</div><span class="arrow">→</span><div class="mini">ㄴ</div><div class="big">한</div></div>
+      <div class="count">키 입력 3번</div></div>
+    <div class="panel"><h3>속기 입력 · 동시</h3><div class="note">여러 키를 조합하여 입력</div>
+      <div class="demo" id="chordDemo"><div class="mini" style="color:var(--cho)">ㅎ</div><div class="mini" style="color:var(--jung)">ㅏ</div><div class="mini" style="color:var(--jong)">ㄴ</div><div class="big">한</div></div>
+      <div class="count">키 입력 1번 (세 키 동시)</div></div>
+  </div>
+  <style>.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 22px}@media(max-width:800px){.rules{grid-template-columns:minmax(0,1fr)}}.rules>div{border:1px solid var(--line);border-radius:16px;padding:16px 18px}.rules b{display:block;font-size:17px;margin-bottom:4px}.rules p{margin:0;color:var(--mute);font-size:15px}.rules .n{font-size:13px;font-weight:700;color:var(--cho)}</style>
+  <h3 style="font-size:20px;margin:0 0 10px">입력 규칙 3가지</h3>
+  <div class="rules">
+    <div><span class="n">규칙 1</span><b>함께 누르고, 모두 떼면 입력</b><p>왼손은 초성, 엄지는 모음, 오른손은 받침.<br>한 글자의 키를 동시에 눌렀다 손을 떼는 순간 글자가 찍힙니다.<br>초성 ㅇ은 누르지 않아요.</p></div>
+    <div><span class="n">규칙 2</span><b>없는 글자는 두 키를 함께</b><p>복합 모음 ㅘ = ㅗ + ㅏ, 쌍자음 ㄲ = ㄱ + ㅎ, 겹받침 ㄺ = ㄹ + ㄱ처럼 키 두세 개를 같이 누릅니다.</p></div>
+    <div><span class="n">규칙 3</span><b>약어가 글자보다 먼저</b><p>약어장에 등록된 조합은 글자 대신 단어가 나옵니다.<br>ㅁ + ㄲ을 누르면 ‘미국’.<br>글자와 어미를 한 번에 치는 동시 약어도 있어요(하 + ㄹ·ㅅ = 할 수).<br>키를 누를 때마다 키보드 아래에 어떻게 입력됐는지 풀어서 보여 드려요.</p></div>
+  </div>
+  <div class="mission" id="m0"><div><div class="tag">첫 번째 미션</div><div class="target" style="font-size:clamp(22px,3.6vw,30px)">여러 키를 동시에 눌러보세요</div><div class="note">아래 속기 키보드에서 키 3개 이상을 함께 누르세요. PC는 키를 클릭해 고른 뒤 ‘입력’, 태블릿·휴대폰은 손가락으로 동시에. 예: ㅎ + ㅏ + ㄴ</div></div>
+    <div><div class="feedback" id="fb0" aria-live="polite"></div></div></div>
+</section>
+
+<!-- STEP 02 -->
+<section class="stage" id="s2">
+  <div class="kicker">STEP 02 · 체험하기</div>
+  <h2>자바맥스 배열로 자유롭게 눌러 보세요</h2>
+  <p class="lede">키를 모두 누른 뒤 손을 떼면 입력됩니다.<br>키캡 색이 역할을 알려줍니다. <b style="color:var(--cho)">파랑</b>은 초성, <b style="color:var(--jung)">코랄</b>은 중성, <b style="color:var(--jong)">청록</b>은 종성이에요.<br>글자도 약어도 왼손·엄지·오른손 키를 정해진 조합으로 함께 누릅니다.<br>글자 예: 한 = 왼손 ㅎ + 엄지 ㅏ + 오른손 ㄴ<br>약어 예: 미국 = 왼손 ㅁ + 오른손 ㄲ, 감사합니다. = 왼손 ㅅ·ㄱ + 엄지 ㅏ + 오른손 ㅂ·ㅈ<br>누르는 순간 어느 손가락이 어디를 누르는지 손 모양이 겹쳐 보입니다.</p>
+  <div class="mission" id="m2"><div><div class="tag" id="m2tag"></div><div class="target" id="m2target"></div><div class="note" id="m2desc"></div></div>
+    <div><div class="hint" id="m2hint"></div><div class="feedback" id="fb2" aria-live="polite"></div></div></div>
+  <div class="panel" id="free" hidden style="margin-bottom:14px"><h3>자유 입력 · 체험용 약어 47개 (기호·숫자 포함)</h3><p class="note" style="margin:4px 0 10px">아무 조합이나 눌러 보세요.<br>약어장에 있는 조합이면 단어가, 아니면 글자가 입력됩니다.<br>예: ㅁ + ㄲ = 미국, 엄지 ㅜ + (ㅋ) = 우리, 동시 약어 ㄱ + ㅏ + ㄴ·ㅇ = 가는</p><details style="margin:0 0 10px"><summary style="cursor:pointer;font-weight:700;min-height:32px">기호·숫자 치는 법</summary><table style="border-collapse:collapse;font-size:15px;margin-top:6px"><tbody>
+<tr><td style="padding:4px 12px 4px 0;font-weight:700">숫자 1~5</td><td>왼손 윗줄 키 하나씩: ㅊ 1 · ㅌ 2 · ㅋ 3 · ㅂ 4 · ㅍ 5</td></tr>
+<tr><td style="padding:4px 12px 4px 0;font-weight:700">숫자 6~0</td><td>오른손 윗줄 키 하나씩: ㄲ 6 · ㅎ 7 · ㅌ 8 · ㅊ 9 · ㅍ 0</td></tr>
+<tr><td style="padding:4px 12px 4px 0;font-weight:700">. ,</td><td>오른손 ㅇ+ㅁ 마침표 · 오른손 ㅎ+ㅌ+ㅊ 쉼표 (띄어쓰기 없이는 (ㅋ)를 함께)</td></tr>
+<tr><td style="padding:4px 12px 4px 0;font-weight:700">? ! %</td><td>왼손 ㄹ+ㄴ+ㅎ 물음표 · 왼손 ㄷ+ㅈ+ㄱ 느낌표 · 왼손 ㅌ+ㅋ+ㅂ 퍼센트</td></tr>
+<tr><td style="padding:4px 12px 4px 0;font-weight:700">( )</td><td>왼손 ㄴ+ㅎ+ㅢ 여는 괄호 · 오른손 ㅆ+ㅇ+ㅁ 닫는 괄호</td></tr>
+</tbody></table></details><div class="row" id="tryRow" style="margin:0 0 10px"><span class="note">따라 해 보기:</span></div><div id="freeOut" style="min-height:56px;font-size:24px;font-weight:700;white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:10px 14px"></div><div class="row" style="margin-top:10px"><button class="btn" id="freeBack">한 단위 지우기</button><button class="btn" id="freeClear">모두 지우기</button></div></div>
+</section>
+
+<!-- STEP 03 -->
+<section class="stage" id="s3">
+  <div class="kicker">STEP 03 · 도전하기</div>
+  <h2>같은 문장, 입력 횟수는 몇 번일까요?</h2>
+  <p class="lede">먼저 평소처럼 타자로 입력하고, 이어서 속기 방식으로 입력합니다.<br>속도보다 <b>키를 누른 횟수</b>를 비교해 보세요.</p>
+  <div class="panel" id="r1" style="margin-bottom:14px">
+    <div class="tag" style="font-weight:700;color:var(--mute);font-size:13px">라운드 1 · 일반 타자</div>
+    <div class="target" style="font-size:clamp(22px,3.6vw,30px);margin:6px 0 12px" id="r1target"></div>
+    <input id="r1in" autocomplete="off" spellcheck="false" placeholder="여기에 그대로 입력하세요" style="width:100%;font:inherit;font-size:20px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)">
+    <div class="row"><span class="note" id="r1stat">키 입력 0번</span><button class="btn" id="r1skip">건너뛰기 (최소 횟수로 계산)</button></div>
+  </div>
+  <div class="mission" id="m3" hidden><div><div class="tag">라운드 2 · 속기 입력</div><div class="target" id="m3target"></div><div class="note" id="m3stat"></div></div>
+    <div><label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="hintToggle" checked> 키 힌트 보기</label><div class="hint" id="m3hint"></div><div class="feedback" id="fb3" aria-live="polite"></div></div></div>
+  <div class="panel" id="cmp" hidden></div>
+</section>
+</main>
+
+<style>
+.board{background:#1b1e24;border-radius:26px;padding:clamp(12px,2vw,22px);margin:6px auto 0;max-width:1000px;box-shadow:inset 0 2px 0 #ffffff14,0 18px 40px #0003}
+.lcd{background:#2563eb;border-radius:14px;padding:12px 18px;max-width:640px;margin:0 auto 18px;box-shadow:inset 0 0 0 3px #0d1a3a,inset 0 4px 10px #0004;color:#fff}
+.lcd .live{font-size:clamp(22px,3vw,30px);font-weight:800;min-height:40px;line-height:1.3;overflow-wrap:anywhere}
+.lcd .live small{font-size:14px;font-weight:500;color:#dbe6ff;margin-left:8px}
+.lcd .why{color:#e3ebff;font-size:14px;min-height:20px;margin-top:2px}
+.tag2{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:2px 7px;margin-left:8px;vertical-align:middle;color:#fff}
+.lcd .tag2{background:#fff!important;color:#1546c4!important}
+.steno{position:relative;width:100%;max-width:880px;margin:0 auto;aspect-ratio:1000/560;touch-action:none;user-select:none;-webkit-user-select:none}
+.steno .zone{position:absolute;font-size:12px;color:#aab1bd;font-weight:700;letter-spacing:.02em}
+.key{position:absolute;border:0;border-radius:12%;padding:0;display:grid;place-items:center;background:linear-gradient(#fff,#e8ebf0);color:#1b1e24;box-shadow:0 3px 0 #8d95a3,0 6px 12px #0007;transition:transform .06s,box-shadow .06s,background .06s;touch-action:none}
+.key .j{font-size:clamp(14px,2.6vw,26px);font-weight:800}
+.key .l{position:absolute;bottom:6%;right:9%;font-size:clamp(9px,1.1vw,11px);font-weight:700;color:#8d95a3}
+.key.cho .j{color:#2459e0}.key.jung .j{color:#e8552a}.key.jong .j{color:#0b8f87}.key.abbr .j{color:var(--abbr)}
+.key.cho{box-shadow:inset 0 -3px 0 #2f6bff,0 3px 0 #8d95a3,0 6px 12px #0007}.key.jung{box-shadow:inset 0 -3px 0 #ff6a3d,0 3px 0 #8d95a3,0 6px 12px #0007}.key.jong{box-shadow:inset 0 -3px 0 #0fa39a,0 3px 0 #8d95a3,0 6px 12px #0007}
+.key.thumb{border-radius:16% 16% 48% 48%}
+.key:disabled{opacity:.3;cursor:default}
+.key.hint{outline:3px dashed #ffd84d;outline-offset:3px}
+.key.down{transform:translateY(3px);box-shadow:0 0 0 #0000,0 2px 6px #0006}
+.key.cho.down{background:#2f6bff}.key.jung.down{background:#ff6a3d}.key.jong.down{background:#0fa39a}
+.key.down .j{color:#fff}.key.down .l,.key.hint .l{display:none}
+.key.down::after,.key.hint::after{content:attr(data-fl);position:absolute;bottom:5%;left:0;right:0;text-align:center;font-size:clamp(8px,1vw,11px);font-weight:700}
+.key.down::after{color:#fff}.key.hint:not(.down)::after{color:#8a6a00}
+.handsbox{max-width:560px;margin:16px auto 0}
+#hands{display:block;width:100%;height:auto}
+#h3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.key.down::after{display:none}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .board{background:linear-gradient(#fbfbfc,#eceef1)!important;box-shadow:inset 0 0 0 2px #d9dce2,0 18px 40px #0002!important}:root:not([data-theme=dark]) .steno .zone,:root:not([data-theme=dark]) .legend{color:#5d6370!important}:root:not([data-theme=dark]) .legend b{color:#15171c!important}:root:not([data-theme=dark]) .pose{color:#15171c!important}:root:not([data-theme=dark]) .kbar .btn{background:#fff!important;color:#15171c!important;border-color:#d9dce2!important}:root:not([data-theme=dark]) .kbar .btn.pri{background:#2f6bff!important;color:#fff!important}:root:not([data-theme=dark]) .lcd{background:#3b8bff!important;box-shadow:inset 0 0 0 3px #1f2a44,inset 0 4px 10px #0003!important}:root:not([data-theme=dark]) .key{box-shadow:0 3px 0 #b7bdc8,0 5px 10px #0002!important}:root:not([data-theme=dark]) .key.cho{box-shadow:inset 0 -3px 0 #2f6bff,0 3px 0 #b7bdc8,0 5px 10px #0002!important}:root:not([data-theme=dark]) .key.jung{box-shadow:inset 0 -3px 0 #ff6a3d,0 3px 0 #b7bdc8,0 5px 10px #0002!important}:root:not([data-theme=dark]) .key.jong{box-shadow:inset 0 -3px 0 #0fa39a,0 3px 0 #b7bdc8,0 5px 10px #0002!important}:root:not([data-theme=dark]) .key.down{box-shadow:0 0 0 #0000,0 2px 6px #0003!important}}:root[data-theme=light] .board{background:linear-gradient(#fbfbfc,#eceef1)!important;box-shadow:inset 0 0 0 2px #d9dce2,0 18px 40px #0002!important}:root[data-theme=light] .steno .zone,:root[data-theme=light] .legend{color:#5d6370!important}:root[data-theme=light] .legend b{color:#15171c!important}:root[data-theme=light] .pose{color:#15171c!important}:root[data-theme=light] .kbar .btn{background:#fff!important;color:#15171c!important;border-color:#d9dce2!important}:root[data-theme=light] .kbar .btn.pri{background:#2f6bff!important;color:#fff!important}:root[data-theme=light] .lcd{background:#3b8bff!important;box-shadow:inset 0 0 0 3px #1f2a44,inset 0 4px 10px #0003!important}:root[data-theme=light] .key{box-shadow:0 3px 0 #b7bdc8,0 5px 10px #0002!important}:root[data-theme=light] .key.cho{box-shadow:inset 0 -3px 0 #2f6bff,0 3px 0 #b7bdc8,0 5px 10px #0002!important}:root[data-theme=light] .key.jung{box-shadow:inset 0 -3px 0 #ff6a3d,0 3px 0 #b7bdc8,0 5px 10px #0002!important}:root[data-theme=light] .key.jong{box-shadow:inset 0 -3px 0 #0fa39a,0 3px 0 #b7bdc8,0 5px 10px #0002!important}:root[data-theme=light] .key.down{box-shadow:0 0 0 #0000,0 2px 6px #0003!important}
+.pose{color:#fff;font-size:15px;font-weight:700;text-align:center;min-height:22px;margin-top:4px}
+.kbar{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:14px}
+.hsw{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer;margin-left:6px;user-select:none}.hsw input{position:absolute;opacity:0;width:1px;height:1px}.hsw-t{width:42px;height:24px;border-radius:12px;background:#c3c8d2;position:relative;transition:.2s}.hsw-t::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}.hsw input:checked+.hsw-t{background:var(--cho)}.hsw input:checked+.hsw-t::after{left:21px}.hsw input:focus-visible+.hsw-t{outline:2px solid var(--cho);outline-offset:2px}
+.kbar .btn{background:#ffffff14;color:#fff;border-color:#ffffff26;min-width:96px}
+.kbar .btn.pri{background:var(--cho);border-color:var(--cho)}
+.legend{display:flex;gap:8px 14px;flex-wrap:wrap;justify-content:center;margin-top:14px;font-size:13px;color:#aab1bd}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.legend b{color:#fff}
+@media(max-width:600px){.key .l{display:none}.key.down::after,.key.hint::after{display:none}.board{padding:12px 6px;border-radius:18px}.steno .zone{display:none}.lcd{margin-bottom:12px}}
+</style>
+<div class="wrap" id="kbSlot">
+  <div class="board" id="board">
+    <div class="lcd" role="status"><div class="live" id="live" aria-live="polite">&nbsp;</div><div class="why" id="why" aria-live="polite"></div></div>
+    <div class="steno" id="keys"></div>
+    <div class="pose" id="pose" aria-live="polite"></div>
+    <div class="kbar"><button class="btn" id="vClear">지우기</button><button class="btn pri" id="vCommit">입력</button><label class="hsw"><input type="checkbox" id="handsOn" checked><span class="hsw-t" aria-hidden="true"></span>손 보이기</label></div>
+    <div class="legend"><span><i style="background:var(--cho)"></i>초성 · 왼손</span><span><i style="background:var(--jung)"></i>중성 · 엄지</span><span><i style="background:var(--jong)"></i>종성 · 오른손</span><span>PC는 키를 클릭해 고른 뒤 ‘입력’, 태블릿·휴대폰은 손가락으로 동시에</span></div>
+    <div class="legend" style="margin-top:6px;font-size:12px"><span><b>미공개 약어</b> = 실제 키보드엔 있는 약어</span><span><b>조합 중…</b> = 아직 아무것도 입력되지 않는 조합</span><span>일반 키보드: 키캡 오른쪽 아래 글자, 엄지 모음은 숫자 3~8</span></div>
+  </div>
+</div>
+
+<style>
+.res{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:800px){.res{grid-template-columns:minmax(0,1fr)}}
+.stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stat div{background:var(--card);border-radius:16px;padding:16px}
+.stat b{display:block;font-size:clamp(26px,4vw,36px);line-height:1.1}
+.bars .b{display:grid;grid-template-columns:7em minmax(0,1fr) 4em;gap:10px;align-items:center;margin:10px 0}
+.bars .t{height:22px;border-radius:6px;background:var(--line);overflow:hidden}.bars .t i{display:block;height:100%;border-radius:6px}
+.bars span:last-child{text-align:right;font-weight:700;white-space:nowrap}
+#card{width:100%;height:auto;border-radius:18px;box-shadow:0 10px 30px #0003}
+.prod{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:center}
+@media(max-width:800px){.prod{grid-template-columns:minmax(0,1fr)}}
+.ph{aspect-ratio:4/3;border-radius:22px;background:var(--tray);display:grid;place-items:center;padding:24px}
+.cta{display:grid;gap:10px}
+.cta a{display:flex;justify-content:space-between;align-items:center;min-height:56px;padding:14px 18px;border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:700}
+.cta a.pri{background:var(--cho);color:#fff}
+.cta .ctab{display:flex;justify-content:space-between;align-items:center;min-height:56px;padding:14px 18px;border-radius:14px;background:var(--card);color:var(--ink);font-weight:700;border:2px solid var(--cho);font-size:16px;text-align:left}
+.fg{display:grid;gap:4px;margin-bottom:10px}.fg label{font-weight:700;font-size:14px}.fg input,.fg textarea,#fMsg{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+footer{border-top:1px solid var(--line);padding-block:18px;margin-top:36px}
+</style>
+<div class="wrap">
+<!-- STEP 04 -->
+<section class="stage" id="s4" style="padding-top:28px">
+  <div class="kicker">STEP 04 · 결과 확인</div>
+  <h2 id="resTitle">체험 결과</h2>
+  <p class="lede">이번 체험의 정확도와 미션 성공률입니다.<br>아래 결과 카드는 길게 누르거나 우클릭해 저장할 수 있습니다.</p>
+  <div class="res">
+    <div><div class="stat" id="stats"></div><div class="bars panel" style="margin-top:12px" id="bars"></div>
+      <div class="row"><button class="btn" id="copyLink">체험 링크 복사</button><button class="btn" id="retry">처음부터 다시</button><span class="note" id="copied" aria-live="polite"></span></div></div>
+    <canvas id="card" width="1080" height="1080" aria-label="체험 결과 카드"></canvas>
+  </div>
+</section>
+
+<!-- STEP 05 -->
+<section class="stage" id="s5" style="padding-top:28px">
+  <div class="kicker">STEP 05 · 제품 만나보기</div>
+  <h2>이제 실제 속기 키보드로 이어가 보세요</h2>
+  <p class="lede">방금 체험한 동시 입력 원리를 실제 소리자바 속기 키보드와 소리자바 아카데미에서 이어서 배울 수 있습니다.</p>
+  <div class="prod">
+    <div class="ph"><svg viewBox="0 0 400 220" width="100%" role="img" aria-label="속기 키보드 그림"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f4b"/><stop offset="1" stop-color="#22252d"/></linearGradient></defs><ellipse cx="200" cy="200" rx="170" ry="12" fill="#0006"/><rect x="30" y="40" width="340" height="150" rx="22" fill="url(#g)"/><rect x="30" y="40" width="340" height="6" rx="3" fill="#ffffff22"/><defs><rect id="kc" width="34" height="34" rx="7" fill="#fff"/></defs><g fill="#fff"><use href="#kc" x="58" y="70"/><use href="#kc" x="98" y="70"/><use href="#kc" x="138" y="70"/><use href="#kc" x="228" y="70"/><use href="#kc" x="268" y="70"/><use href="#kc" x="308" y="70"/><use href="#kc" x="58" y="112"/><use href="#kc" x="98" y="112"/><use href="#kc" x="138" y="112"/><use href="#kc" x="228" y="112"/><use href="#kc" x="268" y="112"/><use href="#kc" x="308" y="112"/></g><rect x="150" y="156" width="44" height="22" rx="6" fill="#ff6a3d"/><rect x="206" y="156" width="44" height="22" rx="6" fill="#ff6a3d"/><g fill="#2f6bff"><rect x="58" y="100" width="114" height="4" rx="2"/></g><g fill="#0fa39a"><rect x="228" y="100" width="114" height="4" rx="2"/></g></svg></div>
+    <div>
+      <div id="evt" hidden style="border:2px solid var(--jung);border-radius:16px;padding:14px 18px;margin-bottom:14px"><div style="font-size:13px;font-weight:700;color:var(--jung)">이달의 구매 이벤트 <span id="evtUntil"></span></div><b id="evtTitle" style="display:block;font-size:19px;margin:2px 0"></b><p id="evtDesc" class="note" style="margin:0;font-size:15px"></p></div>
+      <div style="font-size:13px;font-weight:700;color:var(--cho)" id="pName">속기키보드 자바맥스</div>
+      <h3 style="font-size:24px;margin:2px 0 10px">속기사만을 위한 전문 장비</h3>
+      <ul style="margin:0 0 6px;padding-left:20px;line-height:1.8"><li>분당 1,300타 이상 기록</li><li>103키 국제표준 배열</li><li>사용자 약어 5,000개 이상 추가 등록</li><li>최장 48시간 연속 사용</li></ul>
+      <p class="note" style="margin:0 0 14px">출처: 소리자바 공식 홈페이지 제품 소개(2026년 12월 기준)</p>
+      <div class="cta">
+        <a class="pri" href="https://www.sorizava.com/purchase" target="_blank" rel="noopener" data-cta="purchase">구입 신청하기 <span>→</span></a>
+        <button type="button" class="ctab" id="f2fOpen" data-cta="f2f" aria-expanded="false" aria-controls="f2f">대면 상담 신청하기 <span>→</span></button>
+        <a href="https://www.sorizava.com/sorizavakeyboard" target="_blank" rel="noopener" data-cta="product">제품 자세히 보기 <span>→</span></a>
+        <a href="https://www.sorizava.com/kakao" target="_blank" rel="noopener" data-cta="kakao">협회 카카오톡 상담하기 <span>→</span></a>
+        <a href="tel:025848181" data-cta="tel">협회 전화 상담 02-584-8181 <span>→</span></a>
+        <a href="https://www.sorizavaacademy.com/" target="_blank" rel="noopener" data-cta="edu">소리자바 아카데미 · 6개월 화상교육 <span>→</span></a>
+      </div>
+      <form id="f2f" hidden novalidate style="margin-top:14px;border:2px solid var(--cho);border-radius:16px;padding:18px">
+        <h3 style="font-size:19px;margin:0 0 4px">비대면 상담을 대면 상담으로 바꾸기</h3>
+        <p class="note" style="margin:0 0 14px">가까운 곳에서 자바맥스를 직접 만져 보실 수 있게 연결해 드려요.<br>아래를 적으면 신청 문구가 만들어지고, 카카오톡 상담으로 보내시면 접수돼요.</p>
+        <div class="fg"><label for="fName">이름 *</label><input id="fName" autocomplete="name" required></div>
+        <div class="fg"><label for="fTel">연락처 *</label><input id="fTel" type="tel" autocomplete="tel" inputmode="tel" placeholder="010-0000-0000" required></div>
+        <div class="fg"><label for="fArea">희망 지역 *</label><input id="fArea" placeholder="예: 서울 강남, 부산" required></div>
+        <div class="fg"><label for="fDate">희망 날짜</label><input id="fDate" type="date"></div>
+        <div class="fg"><label for="fMemo">요청 사항</label><textarea id="fMemo" rows="2" placeholder="예: 평일 저녁 가능, 교육 과정도 궁금해요"></textarea></div>
+        <p id="fErr" class="feedback bad" aria-live="polite" style="margin:4px 0"></p>
+        <button type="submit" class="btn pri">신청 문구 만들기</button>
+        <div id="fOut" hidden style="margin-top:14px">
+          <label for="fMsg" style="font-weight:700">신청 문구</label>
+          <textarea id="fMsg" rows="8" readonly style="width:100%;margin-top:6px"></textarea>
+          <ol style="margin:10px 0;padding-left:20px;line-height:1.8"><li>‘문구 복사’를 누르세요.</li><li>‘카카오톡 상담 열기’에서 상담창에 붙여 넣고 보내면 신청이 접수돼요.</li></ol>
+          <div class="row" style="margin-top:0"><button type="button" class="btn" id="fCopy">문구 복사</button><a class="btn pri" style="text-decoration:none;display:inline-flex;align-items:center" href="https://www.sorizava.com/kakao" target="_blank" rel="noopener" data-cta="f2f_kakao">카카오톡 상담 열기 →</a><span class="note" id="fCopied" aria-live="polite"></span></div>
+          <p class="note" style="margin:10px 0 0">카카오톡이 어려우면 전화 02-584-8181로 이 내용을 말씀해 주셔도 돼요. 입력하신 정보는 이 페이지에 저장되지 않아요.</p>
+        </div>
+      </form></div>
+  </div>
+</section>
+
+<div class="row" id="nav" style="justify-content:space-between;margin-top:24px"><button class="btn" id="prev">이전</button><button class="btn pri" id="next">다음 단계</button></div>
+</div>
+
+<script>
+{
+// ---------- 체험용 키 배열 (임의 설계, 실제 소리자바 배열 아님) ----------
+// 키 배치: 속기키보드 자바맥스. 왼손 = 초성, 엄지 6키 = 중성, 오른손 = 종성. 키 id = 같은 자리의 일반 키보드 키.
+const CHO={KeyQ:[14,'ㅊ'],KeyW:[16,'ㅌ'],KeyE:[15,'ㅋ'],KeyR:[7,'ㅂ'],KeyT:[17,'ㅍ'],KeyA:[9,'ㅅ'],KeyS:[3,'ㄷ'],KeyD:[12,'ㅈ'],KeyF:[0,'ㄱ'],KeyZ:[6,'ㅁ'],KeyX:[5,'ㄹ'],KeyC:[2,'ㄴ'],KeyV:[18,'ㅎ']};
+const JUNG={Digit3:'ㅗ',Digit4:'ㅏ',Digit5:'ㅜ',Digit6:'ㅡ',Digit7:'ㅓ',Digit8:'ㅣ',KeyB:'ㅢ'};
+const VIDX={Digit3:8,Digit4:0,Digit5:13,Digit6:18,Digit7:4,Digit8:20,KeyB:19};
+const JONG={KeyG:[24,'ㅋ'],KeyY:[2,'ㄲ'],KeyU:[27,'ㅎ'],KeyI:[25,'ㅌ'],KeyO:[23,'ㅊ'],KeyP:[26,'ㅍ'],KeyH:[1,'ㄱ'],KeyJ:[4,'ㄴ'],KeyK:[8,'ㄹ'],KeyL:[19,'ㅅ'],Semicolon:[17,'ㅂ'],KeyN:[20,'ㅆ'],KeyM:[21,'ㅇ'],Comma:[16,'ㅁ'],Period:[7,'ㄷ'],Slash:[22,'ㅈ']};
+// 소리자바 약어장(zvdic) 2,999개. 키 조합 → 출력. '#' = 띄어쓰기, '↙' = 앞 띄어쓰기 붙이기.
+const DICT={"KeyV+KeyY":"한국","KeyY+KeyZ":"미국","KeyD+KeyY":"중국","KeyG+KeyX+KeyY":"일본","KeyX+KeyY":"러시아","KeyG+KeyY":"영국","KeyT+KeyY":"프랑스","KeyC+KeyG+KeyL+KeyM":"안녕하세요?#","KeyC+KeyG+KeyL+KeyO":"안녕하십니까?#","Digit4+KeyA+KeyF+Semicolon+Slash":"감사합니다.#","Digit4+KeyF+KeyL+KeyZ+Period":"고맙습니다.#","KeyF+KeyL+KeyR+Period":"반갑습니다.#","KeyF+KeyJ+KeyZ+Semicolon":"국민#여러분#","Digit7+KeyG+KeyJ+KeyX+Semicolon":"여러분","KeyF+KeyZ":"국민","Comma+KeyH+KeyS+KeyV":"대한민국","Digit5+KeyG":"우리","Digit5+KeyG+KeyJ+KeyK":"우리나라","KeyA+KeyK+KeyM":"사랑","KeyI+KeyK+KeyS":"대통령","Digit8+Semicolon+Slash":"↙입니다.#","KeyL+Period":"↙습니다.#","Digit7+Digit8+KeyG":"↙에#","Digit8+KeyG":"↙이#","KeyK":"↙를#","KeyJ":"↙는#","KeyB+KeyG":"↙의#","KeyJ+KeyK+KeyL":"#","KeyJ+KeyK":"#","KeyK+KeyL":"#","Comma+KeyM+Period":"↙.#","Comma+KeyM":"↙.#","KeyI+KeyO+KeyU":"↙,#","KeyC+KeyV+KeyX":"↙?#","Comma+KeyG+KeyM":"↙.","Comma+KeyG+KeyM+Period":"↙.","KeyG+KeyI+KeyO+KeyU":"↙,","KeyD+KeyF+KeyS":"↙!#","KeyE+KeyR+KeyW":"↙%","KeyB+KeyC+KeyV":"(","Comma+KeyM+KeyN":")","KeyQ":"1","KeyW":"2","KeyE":"3","KeyR":"4","KeyT":"5","KeyY":"6","KeyU":"7","KeyI":"8","KeyO":"9","KeyP":"0"};
+// 초급반 자료에만 있는 약어 추가
+// 초급반 자료 반영 + 사용자 확인: ㄹ+ㅅ = ↙로서 (띄어쓰기는 ㄴ+ㄹ, ㄴ+ㄹ+ㅅ)
+Object.assign(DICT,{'Digit8+KeyP+Semicolon':'↙입니까?#','Digit4+KeyP+KeyV+Semicolon':'합니까?#','KeyK+KeyL':'↙로서#'});
+const clean=t=>t.replace(/#/g,' ').replace(/↙/g,'').replace(/\|/g,' ').trim();
+const WORD={};
+// 소리자바 조합 규칙 (사용자 확인): 복합 모음 = 엄지 동시, 쌍자음 초성 = 왼손 두 키, 겹받침 = 오른손 두 키
+const combo=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k.split('+').sort().join('+'),v]));
+const VCOMB=combo({'Digit4+Digit6':2,'Digit4+Digit8':1,'Digit4+Digit7':3,'Digit7+Digit8':5,'Digit6+Digit7':6,'Digit4+Digit7+Digit8':7,'Digit3+Digit6':12,'Digit5+Digit6':17,'Digit3+Digit4':9,'Digit3+Digit4+Digit8':10,'Digit3+Digit8':11,'Digit5+Digit7':14,'Digit5+Digit7+Digit8':15,'Digit5+Digit8':16});
+const CHO2=combo({'KeyF+KeyV':1,'KeyS+KeyX':4,'KeyR+KeyF':8,'KeyA+KeyZ':10,'KeyD+KeyC':13});
+const JONG2=combo({'KeyH+KeyL':3,'KeyJ+Slash':5,'KeyJ+KeyU':6,'KeyK+KeyH':9,'KeyK+Comma':10,'KeyK+Semicolon':11,'KeyK+KeyL':12,'KeyK+KeyI':13,'KeyK+KeyP':14,'KeyK+KeyU':15,'Semicolon+KeyL':18});
+const OFF={};
+const KS=72,KY=[40,112,184];
+const LAYOUT=[
+ ...[['KeyQ','KeyA','KeyZ'],['KeyW','KeyS','KeyX'],['KeyE','KeyD','KeyC'],['KeyR','KeyF','KeyV'],['KeyT','KeyG','KeyB']].flatMap((col,ci)=>col.map((id,ri)=>[id,'L',['pinky','ring','middle','index','index'][ci],40+ci*KS,KY[ri]+(ci===0?26:0)])),
+ ...[['KeyY','KeyH','KeyN'],['KeyU','KeyJ','KeyM'],['KeyI','KeyK','Comma'],['KeyO','KeyL','Period'],['KeyP','Semicolon','Slash']].flatMap((col,ci)=>col.map((id,ri)=>[id,'R',['index','index','middle','ring','pinky'][ci],562+ci*KS,KY[ri]+(ci===4?26:0)])),
+ ...['Digit3','Digit4','Digit5','Digit6','Digit7','Digit8'].map((id,i)=>[id,i<3?'L':'R','thumb',302+i*66,[300,284,272,272,284,300][i],62,84])
+].map(([id,hand,finger,x,y,w=66,h=66])=>({id,hand,finger,x,y,w,h,cx:x+w/2,cy:y+h/2,off:!!OFF[id],role:CHO[id]?'cho':JUNG[id]?'jung':JONG[id]?'jong':WORD[id]?'abbr':'off',jamo:CHO[id]?CHO[id][1]:JUNG[id]||(JONG[id]?JONG[id][1]:WORD[id]||OFF[id])}));
+const KEY=Object.fromEntries(LAYOUT.map(k=>[k.id,k]));
+const LBL=c=>({Semicolon:';',Comma:',',Period:'.',Slash:'/'}[c]||c.replace(/^(Key|Digit)/,''));
+const ALL=new Set(LAYOUT.filter(k=>!k.off).map(k=>k.id));
+// 공개용 빌드에서만 채움: 실제로는 약어지만 체험판에 내용을 넣지 않은 키 조합(단어 내용 없이 조합만)
+const HIDDEN_RAW='× ×ÞßÁÊ ×ÞßÁÊÓ ×ÞßÁÊÓÚ ×ÞßÁÊÙ ×ÞßÁÊÔ ×ÞßÁÊÚ ×ÞßÁÊÝ ×ÞßÊÐ ×ÞßÍ ×ÞßÍÓ ×ÞßÍÓÚ ×ÞßÍÙ ×ÞßÍÔ ×ÞßÍÚ ×ÞáÈÓË ×ÞáÈË ×ÞÈÔË ×ÞÇÐ ×ÞÍÔ ×ßáÈÍÓ ×ßâ ×ßãÁÍÓ ×ßÈÊ ×ßÈÊÓ ×ßÈÊÙ ×ßÈÓË ×ßÈÔÅ ×ßÊÍ ×ßÐÉÃ ×ßÉÅ ×àãÊÍ ×àãÍ ×àãÍÓ ×àãÍÙ ×àÁÌ ×àÈÍ ×àÇÓË ×àÇË ×àÍÓÅ ×àÍÔÅ ×àÍÅ ×àÍÚ ×áâÍÔÅ ×áÁÊÓÂ ×áÁÊÂ ×áÁÓÉ ×áÁÓÌ ×áÁÓË ×áÁÙÉ ×áÁÙË ×áÁÉ ×áÁÌ ×áÁË ×áÈÓË ×áÈÓÂ ×áÈÙË ×áÈË ×áÈÂ ×áÇÊ ×áÇÊÓ ×áÇÊÙ ×áÇÍÔ ×áÇÓÀ ×áÇÓË ×áÇÙË ×áÇÀ ×áÇË ×áÊÓÃ ×áÊÙÃ ×áÊÃ ×áÍ ×áÍÓ ×áÍÅ ×áÓÉÄ ×áÙÉÄ ×áÙÅÂ ×áÉÄ ×áËÅ ×áÅÂ ×áÅÂÝ ×âãÁÊ ×âãÎÓ ×âãÇÂÝ ×âãÍÓÄÅ ×âãÍÄÅ ×âãÍÌ ×âÁË ×âÊÓÅ ×âÊÓÅÚ ×âÊÖÂ ×âÊÙÅ ×âÊÅ ×âÊÅÚ ×âÊÅÝ ×âÍÓÅ ×âÍÓÅÚ ×âÍÙÅ ×âÍÅ ×âÍÅÚ ×âÔÉÄ ×ãÁÆ ×ãÁÆÓ ×ãÁÊ ×ãÁÊÓ ×ãÁÊÖ ×ãÁÊÖÔ ×ãÈÊÓË ×ãÈÊË ×ãÈÍ ×ãÈÍÓ ×ãÈÍÖ ×ãÈÍÙ ×ãÇÆ ×ãÇÆÓ ×ãÇÊ ×ãÇÊÓ ×ãÇÍ ×ãÇÍÓ ×ãÇÐÂ ×ãÇÂ ×ãÍ ×ãÍÓ ×ãÍÓÅ ×ãÍÖ ×ãÍÙ ×ãÍÄ ×ãÍÅ ×ãÍÅÚ ×ãÍÂ ×ãÍÝ ×ãÓÄÂ ×ãÖÄÂ ×ãÙÄÂ ×ãÄÂ ×Á ×ÁÊÍ ×ÁÊÍÓ ×ÁÊÍÓÚ ×ÁÊÍÙ ×ÁÊÍÔ ×ÁÊÍÚ ×ÁÊÓÂÚ ×ÁÊÂÚ ×ÁÊÂÝ ×ÁÍÓ ×ÁÍÔ ×ÁÐ ×ÁÐÄ ×ÁÓ ×ÁÓÉÚ ×ÁÓÄ ×ÁÓËÚ ×ÁÓÂ ×ÁÓÂÚ ×ÁÖ ×ÁÙÂ ×ÁÔ ×ÁÔÉ ×ÁÔÌ ×ÁÔË ×ÁÔÅ ×ÁÔÂ ×ÁÉÚ ×ÁÉÝ ×ÁÌÝ ×ÁËÚ ×ÁËÝ ×ÁÂ ×ÁÂÚ ×ÁÂÝ ×ÎÍ ×ÎÍÓ ×ÎÍÙ ×ÎÍÂ ×ÈÇÓ ×ÈÇÔ ×ÈÊÓ ×ÈÊÙ ×ÈÊÔ ×ÈÐÂ ×ÈÓ ×ÈÓÉ ×ÈÓËÚ ×ÈÓÂÚ ×ÈÖ ×ÈÔÌ ×ÈÔË ×ÈÔÂ ×ÈÉÚ ×ÈÌÝ ×ÈËÚ ×ÈËÝ ×ÈÂÚ ×ÈÂÝ ×Ç ×ÇÊÓÚ ×ÇÊÔ ×ÇÊÚ ×ÇÊÝ ×ÇÍÖ ×ÇÍÙ ×ÇÍÚ ×ÇÍÝ ×ÇÐ ×ÇÓ ×ÇÓËÚ ×ÇÓÅ ×ÇÓÂÚ ×ÇÙ ×ÇÙÅ ×ÇÔ ×ÇÔÀ ×ÇÔË ×ÇÔÂ ×ÇÄ ×ÇËÚ ×ÇËÝ ×ÇÂÚ ×ÇÝ ×Æ ×ÆÓ ×ÆÓÄ ×ÆÖ ×ÆÙ ×ÆÔ ×ÆÔÚ ×ÆÝ ×Ê ×ÊÍ ×ÊÓÀ ×ÊÓÉÚ ×ÊÓÃÚ ×ÊÓÅ ×ÊÖÅ ×ÊÙÀ ×ÊÔ ×ÊÔÀ ×ÊÔÉ ×ÊÔË ×ÊÔÃ ×ÊÀ ×ÊÀÝ ×ÊÉÚ ×ÊÄ ×ÊÃÚ ×ÊÃÝ ×Í ×ÍÐ ×ÍÓ ×ÍÓÅ ×ÍÙ ×ÍÙÀ ×ÍÔÄ ×ÍÔÂ ×ÍÑÄ ×ÍÀ ×ÍÅ ×ÐË ×Ó ×ÓÉ ×ÓÉÄ ×ÓÉÅ ×ÓÄ ×ÓÄÅ ×ÓÄÅÚ ×ÓË ×ÓËÂ ×ÓËÚ ×ÓÃ ×ÓÅ ×ÓÅÂ ×ÓÚ ×Ö ×ÖÔ ×ÖÉ ×Ù ×ÙÉ ×ÙÄ ×ÙÄÅ ×ÙË ×ÙËÂ ×ÙÃ ×ÙÚ ×ÔÑÂ ×ÔÀ ×ÔÀÚ ×ÔÉ ×ÔÉÄ ×ÔÉÚ ×ÔÄ ×ÔÄÂ ×ÔÌ ×ÔÌÚ ×ÔË ×ÔÃ ×ÔÃÚ ×ÔÅÂ ×ÔÂ ×Ñ ×ÑÅÂ ×ÑÚ ×É ×ÉÝ ×Ä ×ÄÅ ×ÄÅÚ ×ÄÅÝ ×ÄÝ ×Ë ×ËÂ ×ËÂÝ ×ËÚ ×ËÝ ×Ã ×Â ×Ú ×ÚÝ ×Ý ÞßâãÁ ÞßâãÎ ÞßâãÈ ÞßâãÇ ÞßâãÆ ÞßâãÊ ÞßâãÍ ÞßâãÐ ÞßâãÕ ÞßâãÓ ÞßâãÖ ÞßâãÙ ÞßâãÔ ÞßâãÑ ÞßâãØ ÞßâãÛ ÞßâãÀ ÞßâãÉ ÞßâãÄ ÞßâãÌ ÞßâãÒ ÞßâãË ÞßâãÃ ÞßâãÅ ÞßâãÏ ÞßâãÂ ÞßãÁÊ ÞßãÍ ÞßãÕÉ ÞßãÒÏ ÞßÁÊ ÞßÁÊÐ ÞßÁÊÐÓ ÞßÁÊÐÑ ÞßÁÊÐÚ ÞßÁÊÕ ÞßÁÊÓÔ ÞßÁÊÓÔÝ ÞßÁÊÓÚ ÞßÁÊÖ ÞßÁÊÖÙ ÞßÁÊÖÙÔ ÞßÁÊÖÔ ÞßÁÊÖÔÑ ÞßÁÊÖÏ ÞßÁÊÖÚ ÞßÁÊÖÝ ÞßÁÊÙÔ ÞßÁÊÙØ ÞßÁÊÙÚ ÞßÁÊÔ ÞßÁÊÔÚ ÞßÁÊÒÏ ÞßÁÊÚ ÞßÁÊÜ ÞßÁÊÝ ÞßÁÐÓË ÞßÁÖË ÞßÁÔË ÞßÁÒË ÞßÇÐË ÞßÇÓÒË ÞßÇÒË ÞßÇË ÞßÊÍ ÞßÊÍÐÝ ÞßÊÍÔ ÞßÊÙÂ ÞßÊÔÝ ÞßÊÒ ÞßÊÚ ÞßÊÝ ÞßÍ ÞßÍÐ ÞßÍÐÓ ÞßÍÐÑ ÞßÍÐÚ ÞßÍÕ ÞßÍÓÔ ÞßÍÓÚ ÞßÍÖ ÞßÍÖÙ ÞßÍÖÙÔ ÞßÍÖÔ ÞßÍÖÏ ÞßÍÖÚ ÞßÍÖÝ ÞßÍÙÔ ÞßÍÙØ ÞßÍÙÚ ÞßÍÔ ÞßÍÔÚ ÞßÍÀÚ ÞßÍÄ ÞßÍÄÜ ÞßÍÒÏ ÞßÍÂ ÞßÍÚ ÞßÍÜ ÞßÍÝ ÞßÐÓËÂ ÞßÐÉ ÞßÐËÂÝ ÞßÕÉ ÞßÉÚ ÞßÉÜ ÞßËÂ ÞáÈÐÓË ÞáÈË ÞáÇÍ ÞáÇÍÓÒ ÞáÇÍÙÔ ÞáÊÍ ÞáÊÍÐÓ ÞáÊÍÐÝ ÞáÊÕÔ ÞáÊÓÒ ÞáÍÐ ÞáÍÓÔ ÞáÍÖÔ ÞáÍÙ ÞáÍÚ ÞáÐË ÞáÄÌ ÞãÁÍ ÞãÁÐËÝ ÞãÁÓË ÞãÁÖË ÞãÁÙÔË ÞãÁÔË ÞãÁØË ÞãÁË ÞãÁËÏ ÞãÁËÚ ÞãÁËÝ ÞãÈÓË ÞãÈÖÙË ÞãÈÖË ÞãÈÖËÚ ÞãÈÖËÝ ÞãÇÙÔÉ ÞãÇÉ ÞãÇÉÒ ÞãÍÒ ÞÁÊ ÞÁÍÐ ÞÁÍÓÒ ÞÁÍÔ ÞÁÍÒ ÞÁÐÓÄ ÞÁÓÀ ÞÁÓÒË ÞÁÖË ÞÁÄ ÞÁÒË ÞÁË ÞÈÐÖËÚ ÞÈÐÑË ÞÈÐÄÝ ÞÈÐË ÞÈÓÔË ÞÈÓË ÞÈÓËÚ ÞÈÖÙË ÞÈÖË ÞÈÖËÏ ÞÈÖËÚ ÞÈÖËÝ ÞÈÙÔË ÞÈÙØË ÞÈÙËÚ ÞÈÔË ÞÈÔËÚ ÞÈÑË ÞÈÑËÚ ÞÈË ÞÈËÚ ÞÈËÜ ÞÈËÝ ÞÇÊ ÞÇÊÐÝ ÞÇÊÔÜ ÞÇÍ ÞÇÐÓÂ ÞÇÐÖÉ ÞÇÐÖÄ ÞÇÐÂ ÞÇÐÂÝ ÞÇÙÔÂ ÞÇÙÂ ÞÇØÄ ÞÇÉ ÞÇÉÒ ÞÇÄ ÞÇÄÜ ÞÇÄÝ ÞÊÍÖ ÞÊÍÔ ÞÊÐÙÉ ÞÊÐÏ ÞÊÓÔÄ ÞÊÔÄ ÞÊØÄ ÞÊÀ ÞÊÅ ÞÊÅÝ ÞÍÐÖÄ ÞÍÐÝ ÞÍÓÝ ÞÍÖ ÞÍÒ ÞÐÉÅ ÞÐÄËÝ ÞÓÙÉÄ ÞÓÔÄË ÞÓÉÒÅ ÞÓÄÒË ÞÙÔÄË ÞÙÉÅ ÞÔÉÅ ÞÔÄË ÞÉÒÅ ÞÉÅ ÞÉÚ ÞÄÌ ÞÄÒË ÞÄË ÞËÏ ßàáâÁ ßàáâÎ ßàáâÈ ßàáâÇ ßàáâÆ ßàáâÊ ßàáâÍ ßàáâÐ ßàáâÕ ßàáâÓ ßàáâÖ ßàáâÙ ßàáâÔ ßàáâÑ ßàáâØ ßàáâÛ ßàáâÀ ßàáâÉ ßàáâÄ ßàáâÌ ßàáâÒ ßàáâË ßàáâÃ ßàáâÅ ßàáâÏ ßàáâÂ ßàâã ßàÁ ßàÁÍ ßàÁË ßàÈ ßàÇÆ ßàÇÉ ßàÆÉ ßàÊ ßàÊÉ ßàÍ ßàÖ ßàÉ ßàË ßàÃ ßàÂ ßáÈÔÂ ßáÍÐ ßâãÁÊ ßâãÁÊÐÝ ßâãÁÊÓ ßâãÁÊÖ ßâãÁÊÔ ßâãÁÊØ ßâãÁÊÒ ßâãÁÊÏ ßâãÁÊÚ ßâãÊÐÀÝ ßâãÊÐÄÝ ßâãÊÀ ßâãÊÀÒ ßâãÊÄ ßâãÊÒ ßâãÍÚ ßâÎ ßâÈ ßâÆ ßâÕ ßâÔ ßâÑ ßâØ ßâÛ ßâÀ ßâÉ ßâÌ ßâÒ ßâË ßâÃ ßâÅ ßâÏ ßâÂ ßâÚ ßâÝ ßãÁÐÑÉ ßãÁÐÉ ßãÁÐÄÝ ßãÁÙÔÄ ßãÁÔÉ ßãÁÔÄÜ ßãÁÉ ßãÁÄ ßãÁË ßãÈÊ ßãÈÊÔ ßãÈÓÔÉ ßãÈÓÉ ßãÈÖÉ ßãÈÉ ßãÇÊÐÖ ßãÇÊÐÝ ßãÇÊÖ ßãÇÊÔ ßãÇÐÄÝ ßãÇÖÄ ßãÇÔË ßãÇÄ ßãÇË ßãÊÐØ ßãÊÐÄ ßãÊÓÙ ßãÊÓÙÄ ßãÊÓÒ ßãÊÓÒË ßãÊÖÔÂ ßãÊÖÑÅ ßãÊÖÜ ßãÊÙÑØÅ ßãÊÙÑÅÚ ßãÊÙÅ ßãÊÔÅ ßãÊÔÜ ßãÊÑÅ ßãÊÑÅÚ ßãÊÑÅÜ ßãÊÑÅÝ ßãÊØ ßãÊÒ ßãÊËÏ ßãÊÅ ßãÊÅÚ ßãÍÓÄÒ ßãÍÖÑÅ ßãÍÖÅ ßãÍÙÅ ßãÍÔÅ ßãÍÑÅ ßãÍÑÅÚ ßãÍÑÅÜ ßãÍÑÅÝ ßãÍÄ ßãÍÅ ßãÍÅÚ ßãÐØÉ ßãÐÉÂ ßãÓÙÄ ßãÓÉÒÂ ßãÓÄÒÂ ßãÙÔÄ ßãÔÄË ßãÔËÚ ßãÉÌ ßãÉÒÂ ßãÄÒË ßãÄË ßÁÇÓ ßÁÊ ßÁÊÐ ßÁÊÐÝ ßÁÊÓ ßÁÊÓÒ ßÁÊÙÔ ßÁÍ ßÁÍÐÖ ßÁÍÐÝ ßÁÍÓ ßÁÍÙÔ ßÁÐË ßÁÓÉ ßÁÓÄÒ ßÁÔÄ ßÁÔË ßÁÄÒ ßÁÄÝ ßÈÊ ßÈÊÍ ßÈÊÍÐ ßÈÊÍÐÓ ßÈÊÍÐÑ ßÈÊÍÓ ßÈÊÍÓÔ ßÈÊÍÓÚ ßÈÊÍÓÜ ßÈÊÍÖ ßÈÊÍÖÙ ßÈÊÍÖÏ ßÈÊÍÖÚ ßÈÊÍÖÝ ßÈÊÍÙ ßÈÊÍÔ ßÈÊÍÜÝ ßÈÊÐ ßÈÊÐÓ ßÈÊÐÑ ßÈÊÓ ßÈÊÓÔ ßÈÊÓÚ ßÈÊÓÜ ßÈÊÖ ßÈÊÖÙ ßÈÊÖÑ ßÈÊÖÏ ßÈÊÖÚ ßÈÊÖÝ ßÈÊÔ ßÈÊÑ ßÈÊÑÚ ßÈÊÑÜ ßÈÊÚ ßÈÊÝ ßÈÍÔ ßÈÓÔÅ ßÈÓÅ ßÈÖÔÅ ßÈÖÅ ßÈÙÑØÂ ßÈÙÑÂÚ ßÈÔÅ ßÈÑÅÚ ßÈÑÅÜ ßÈÑÂÚ ßÈÑÂÜ ßÈË ßÈËÚ ßÈÅ ßÈÅÜ ßÇÊ ßÇÊÐ ßÇÊÓÒ ßÇÊÔ ßÇÊÒ ßÇÍÐÖ ßÇÐÃ ßÇÖØË ßÇË ßÇËÜ ßÇÃ ßÆÊ ßÆÓÖÄ ßÊÍ ßÊÍÐ ßÊÍÐÑ ßÊÍÐÝ ßÊÍÓ ßÊÍÓÙ ßÊÍÓÔ ßÊÍÖÔ ßÊÍÙÔ ßÊÍÔ ßÊÍÚ ßÊÍÜ ßÊÍÝ ßÊÓÙË ßÊÓÄ ßÊÓÄÒ ßÊÓÂ ßÊÛÉ ßÊÄÒ ßÊÒÂ ßÍÐÑÂ ßÍÐÝ ßÍÓÔÂ ßÍÓÄ ßÍÓÄÒ ßÍÖ ßÍÄÒ ßÍÂ ßÍÂÚ ßÍÝ ßÐÖÄÌ ßÐÉÌÝ ßÐÉÅÝ ßÐÏ ßÕÔÉ ßÕÉÂ ßÓÔÉÅ ßÓÉÌ ßÓÉÅ ßÓÉÅÚ ßÓÉÅÜ ßÓÄÌ ßÓÄÒÃ ßÓËÂ ßÓËÂÚ ßÓËÂÜ ßÖÙËÂ ßÖÀÉ ßÖÉÄ ßÖÉÅ ßÖËÏ ßÖËÏÂ ßÖËÂ ßÖËÂÚ ßÖËÂÝ ßÙÔÄÃ ßÔÑÉ ßÔÑÉÚ ßÔÑÉÜ ßÔÑÉÝ ßÔÄÃ ßÔËÂ ßÑÉÄÜ ßØÉÄ ßÛÉÅÜ ßÛËÂÜ ßÉÅ ßÉÅÜÝ ßÄÒÏ ßÌÃ ßËÃÜ ßËÂÚ ßËÂÜÝ àáÁÍ àáÈÖÅ àáÈÙ àáÇÍ àáÇÍÐÝ àáÇÍÖ àáÇÍÙÔ àáÇÍÒ àáÆÕÌ àáÊÐ àáÊÔ àáÊÝ àáÓÙ àáÓÒËÅ àáÔËÅ àáÒËÅ àâãÍ àâãÍÐÑ àâãÍÓ àâãÍÙ àâãÍÚ àâÊÍÝ àâÍÓ àâÍÒ àâÒ àãÊÍ àãÊÍÐ àãÊÍÓ àãÊÍÙÒ àãÊÍÔ àãÊÍÒ àãÊÔÝ àãÍ àãÍÐ àãÍÐÑ àãÍÓ àãÍÖ àãÍÖÙ àãÍÖÚ àãÍÖÝ àãÍÙÒ àãÍÔ àãÍÒ àãÓÒ àãÖÒ àãÒ àãÒÏ àÁÇÓÒ àÁÇÔ àÁÇÒ àÁÊÐÖ àÁÊÖ àÁÊÝ àÁÍÓÒ àÁÍÖ àÁÐÌÝ àÁÓÄ àÁÓÄÒ àÁÓÒÃ àÁÖÉ àÁÙÔÌ àÁÙÔÃ àÁÄÒ àÁÌ àÁÃ àÈÊ àÈÊÓ àÈÊÓÝ àÈÊÖ àÈÊÔ àÈÊÚ àÈÍ àÈÍÐ àÈÍÐÝ àÈÍÓ àÈÍÓÔ àÈÍÖ àÈÍÔ àÈÍÑ àÈÍÑÚ àÈÍÑÜ àÈÐÉ àÈÐÏ àÈÓÉÒ àÈÓÂ àÈÂ àÈÂÚ àÇÍÐÝ àÇÍÔ àÇÐÑË àÇÐÄÝ àÇÐË àÇÐÂÝ àÇÓË àÇÓÂ àÇÙÔÄ àÇÙÔÂ àÇÔÄ àÇÔË àÇØ àÇÄÒ àÇÒÂ àÇË àÇËÚ àÇÂ àÇÂÚ àÇÝ àÊÍ àÊÍÐ àÊÍÐÝ àÊÍÓ àÊÍÓÔ àÊÍÖ àÊÍÔ àÊÍÚ àÊÔÄ àÊÔÂ àÊÄ àÍÐÑÅ àÍÐÄ àÍÐÅ àÍÕÓÂ àÍÓ àÍÓÖÂ àÍÓÙ àÍÓÔÅ àÍÓÅ àÍÓÅÚ àÍÓÅÜ àÍÖ àÍÖÙÅ àÍÖØ àÍÖÒÂ àÍÖÅ àÍÖÅÏ àÍÖÅÚ àÍÖÅÝ àÍÖÂ àÍÖÂÚ àÍÔ àÍÔÄ àÍÔÅ àÍÑÅ àÍÑÅÚ àÍÑÅÜ àÍÑÅÝ àÍÄÚ àÍÒ àÍÒÏ àÍÅ àÍÅÚ àÍÅÜ àÍÅÝ àÍÏ àÍÂ àÍÂÚ àÍÚ àÍÜ àÓÀÉ àÓÀÉÒ àÓÉÄÜ àÔÉÄ àÔÄÌ àÀÉÒ àÉÂÜ àËÜ áâÁÆ áâÁÆÑ áâÁÆÑÚ áâÁÆÑÜ áâÁÊÙ áâÁÓÒÂ áâÁÔÂ áâÁÌ áâÁÒÂ áâÈÊÓ áâÈÊÑË áâÈÊË áâÈÍÓ áâÈÌ áâÇÆ áâÇÆÑ áâÇÆÑÚ áâÇÆÑÜ áâÇÊÔ áâÇÍÐ áâÆÄ áâÊÍÓÒ áâÊÍÒ áâÊÐÅ áâÊÓÒÅ áâÊÔË áâÊÉÒ áâÊÒÅ áâÊÅ áâÍÐÑÅ áâÍÐÅ áâÍÐÂ áâÍÓÔÅ áâÍÓÄ áâÍÓÄÒ áâÍÖÔÅ áâÍÔÅ áâÍÔÂ áâÍÅ áâÍÅÚ áâÍÅÜ áâÍÅÝ áâÐÉÌÝ áâÐËÅ áâÓÔÉÄ áâÓÉÄ áâÓÉÌ áâÓÉÒÃ áâÓÉÒÂ áâÖÉÃ áâÙÔÉÌ áâÔÉÂ áâÔÌÃ áâÉÒÃ áâÉÒÂ áÁÊÐÓÂ áÁÊÐÝ áÁÊÓÂ áÁÊÖÔÂ áÁÊÂ áÁÍÕ áÁÐÓÉ áÁÐÓË áÁÓÉ áÁÓË áÁÖÔÉ áÁÖÔË áÁÉ áÁÌ áÁË áÈÊÓÒ áÈÊÙÔ áÈÊÔ áÈÍ áÈÍÓÖ áÈÍÙ áÈÍÚ áÈÐÓË áÈÐÑÄ áÈÓÔÄ áÈÓË áÈÖÙÔÂ áÈÖÔÑÂ áÈÖÔË áÈÖÔÂ áÈÌ áÈË áÈÂ áÇÊ áÇÊÐ áÇÊÐÓ áÇÊÐÝ áÇÊÙÔ áÇÐÓË áÇÖÔË áÇÀ áÇË áÊÐÕÖ áÊÐÓÃ áÊÐÄ áÊÓÄÒ áÊÓÅÝ áÊÖÙÔÃ áÊÖÔÃ áÊÖÅÝ áÊØÅ áÊÉÅ áÊÄÒ áÊÃ áÊÅ áÊÅÝ áÍÐÓ áÍÐÖ áÍÐÑÅ áÍÐÅ áÍÓ áÍÓÔÅ áÍÓÅ áÍÓÅÜ áÍÖÅ áÍÄÜ áÍÅ áÐÑËÅ áÐÑÅÂ áÐËÅ áÐÅÂ áÓÔÄÂ áÓÔËÅ áÓÔÅÂ áÓÄÂ áÓÄÂÚ áÓÄÂÜ áÓËÅ áÓËÅÚ áÓËÅÜ áÓÅÂ áÓÅÂÚ áÓÅÂÜ áÖÙÄÂ áÖÙËÅ áÖÙÅÂ áÖÄÏÂ áÖÄÂ áÖÄÂÚ áÖÄÂÝ áÖËÅ áÖËÅÏ áÖËÅÚ áÖËÅÝ áÖÅÏÂ áÖÅÂ áÖÅÂÚ áÖÅÂÝ áÙÉÄ áÔÄÌ áÛÅÂÜ áÉÄ áÄÂ áËÅ áËÅÚ áËÅÜ áÅÂ áÅÂÜÝ áÅÂÝ âãÁÇÐ âãÁÊ âãÁÊÓ âãÁÊÙ âãÁÊÚ âãÁÍ âãÁÍÓ âãÁÍÙ âãÁÍÚ âãÁÄ âãÁÚ âãÎ âãÎÓ âãÎÖ âãÎÖÙ âãÎÖÚ âãÎÖÝ âãÎÙÒ âãÎÔ âãÎÒ âãÈÊ âãÈÊÓ âãÈÊÓÖ âãÈÊÖ âãÈÊÙÒ âãÈÊÔ âãÈÊÒ âãÈÍ âãÈÍÓ âãÈÍÙ âãÈÍÚ âãÈÐÏ âãÈË âãÈÅ âãÇÊ âãÇÊÐÝ âãÇÊÒ âãÇÍ âãÇÍÓ âãÇÍÙ âãÇÍÚ âãÇÐÀÝ âãÇÙÔÂ âãÇÀ âãÇÂ âãÇÚ âãÊÍ âãÊÍÓ âãÊÍØ âãÊÐÑÂ âãÊÐÀÝ âãÊÐÏ âãÊÀ âãÊÀÒ âãÊÅÚ âãÊÂ âãÍÐÑ âãÍÐÑÄ âãÍÐÄÅ âãÍÓ âãÍÓÙ âãÍÓÀ âãÍÓÄ âãÍÓÄÅ âãÍÓÌ âãÍÓÜ âãÍÖÙÜ âãÍÖÄ âãÍÖÄÅ âãÍÖÜ âãÍÙ âãÍÙÄ âãÍÙÄÒ âãÍÙÄÅ âãÍÙÌ âãÍÙÚ âãÍÔÄ âãÍÔÜ âãÍÀ âãÍÄ âãÍÄÒ âãÍÄÅ âãÍÄÂ âãÍÄÚ âãÍÌ âãÍÌÚ âãÍÒÜ âãÍÚ âãÍÜ âãÄÂ âÁÊ âÁÊÐÓ âÁÊÐÝ âÁÊÖ âÁÍÐ âÁÍÓ âÁÍÜ âÁÐÑÅ âÁÐÅ âÁÓÔÅ âÁÓÀ âÁÓÅ âÁÖÔÅ âÁÖË âÁÔË âÁÔÅ âÁÒË âÁÅ âÁÅÚ âÁÅÜ âÁÅÝ âÈÍÝ âÈÖÌ âÈÂÝ âÇÊÓ âÇÊÓÒ âÇÍÓ âÇÍÓÒ âÇÍÖ âÇÐÕÖ âÇÐÓÅ âÇÐÑÅ âÇÐÉÝ âÇÓÔÅ âÇÓÀÒ âÇÓÉ âÇÓÒÅ âÇÓÅ âÇÖÙÅ âÇÖÀ âÇÖÅ âÇÖÅÏ âÇÖÅÚ âÇÖÅÝ âÇÔÉ âÇÀ âÇÀÒ âÇÅ âÇÂ âÆÍ âÊÍÓ âÊÍÓÒ âÊÍØ âÊÍÒ âÊÍÜ âÊÐÓÅ âÊÐÑÄÅ âÊÐÑÅ âÊÐÅ âÊÐÅÚ âÊÓÔÄÅ âÊÓÒÅ âÊÓÅ âÊÓÅÚ âÊÓÅÝ âÊÖÙÔÅ âÊÖÙÅ âÊÖÔÑÅ âÊÖÔÅ âÊÖÒÅ âÊÖÅ âÊÖÅÏ âÊÖÅÚ âÊÖÅÝ âÊÙØÅ âÊÙÅÚ âÊÔÅÚ âÊÒÅ âÊÅ âÊÅÚ âÊÅÜ âÊÅÝ âÍÐÓÅ âÍÐÑÄ âÍÐÑÄÅ âÍÐÑÅ âÍÐÄ âÍÐÄÅ âÍÐÄÝ âÍÐÅ âÍÐÅÚ âÍÓÀ âÍÓÄ âÍÓÄÒ âÍÓÄÒÅ âÍÓÄÅ âÍÓÒÅ âÍÓÃ âÍÓÅ âÍÓÅÚ âÍÖÙÅ âÍÖÔÅ âÍÖÄ âÍÖÄÒ âÍÖÄÒÅ âÍÖÄÅ âÍÖÄÅÝ âÍÖÒÅ âÍÖÅ âÍÖÅÏ âÍÖÅÚ âÍÖÅÝ âÍÙÔÄ âÍÙØÅ âÍÙÅÚ âÍÔÀ âÍÄ âÍÄÒ âÍÄÅ âÍÒÅ âÍÅ âÍÅÚ âÍÅÜ âÍÅÝ âÐÑÉÄ âÐÉÄ âÐÏ âÓÔÉÄ âÖÔÉÄ âÙÄÅÜ âÔÉÄ âÉÄ âÉÄÚ âÉÄÜ âÉÒ ãÁÇÐ ãÁÇÐÝ ãÁÇÓ ãÁÇÓÒ ãÁÇÖ ãÁÇÔ ãÁÇÒ ãÁÆ ãÁÆÐ ãÁÆÐÓ ãÁÆÐÑ ãÁÆÓ ãÁÆÓÔ ãÁÆÖ ãÁÆÖÙ ãÁÆÖÏ ãÁÆÖÚ ãÁÆÖÝ ãÁÆÚ ãÁÆÜ ãÁÆÝ ãÁÊ ãÁÊÍ ãÁÊÐ ãÁÊÐÓ ãÁÊÐÖ ãÁÊÓ ãÁÊÓÖ ãÁÊÓÝ ãÁÊÖ ãÁÊÖÙ ãÁÊÖÙÔ ãÁÊÖÔ ãÁÊÖÔÑ ãÁÊÖÏ ãÁÊÖÚ ãÁÊÖÝ ãÁÊÔ ãÁÊÛÜ ãÁÊÚ ãÁÊÜ ãÁÊÜÝ ãÁÊÝ ãÁÍ ãÁÍÖ ãÁÍÙÔ ãÁÍÔ ãÁÍÒ ãÁÍÚ ãÁÍÜ ãÁÐËÝ ãÁÓÔÌ ãÁÓÀÒ ãÁÓÌ ãÁÖÙÌ ãÁÖÀ ãÁÖÌ ãÁÖÌÏ ãÁÖÌÚ ãÁÖÌÝ ãÁÖË ãÁÙÔË ãÁÀÒ ãÁÉ ãÁÉÝ ãÁÌ ãÁÅ ãÁÂÝ ãÈÇÙ ãÈÊÓË ãÈÊÖË ãÈÊË ãÈÊËÚ ãÈÊËÜ ãÈÊËÝ ãÈÍ ãÈÍÐ ãÈÍÐÓ ãÈÍÐÖ ãÈÍÐÑ ãÈÍÕÖ ãÈÍÓ ãÈÍÓÖ ãÈÍÓÚ ãÈÍÓÝ ãÈÍÖ ãÈÍÖÙ ãÈÍÖÔ ãÈÍÖÏ ãÈÍÖÚ ãÈÍÖÝ ãÈÍÛÜ ãÈÍÒÏ ãÈÍÚ ãÈÍÜ ãÈÍÜÝ ãÈÍÝ ãÈÌ ãÈÂ ãÇÆ ãÇÆÐ ãÇÆÐÑ ãÇÆÓ ãÇÆÓÔ ãÇÆÖ ãÇÆÖÙ ãÇÆÖÏ ãÇÆÖÚ ãÇÆÖÝ ãÇÆÛÜ ãÇÆÚ ãÇÆÜ ãÇÆÜÝ ãÇÆÝ ãÇÊ ãÇÊÐ ãÇÊÓ ãÇÊÓÚ ãÇÊÓÝ ãÇÊÖ ãÇÊÖÙ ãÇÊÖÏ ãÇÊÖÚ ãÇÊÖÝ ãÇÊÛÜ ãÇÊÚ ãÇÊÜ ãÇÊÜÝ ãÇÊÝ ãÇÍ ãÇÍÐ ãÇÍÓ ãÇÍÖ ãÇÍÛÜ ãÇÍÚ ãÇÍÜ ãÇÍÜÝ ãÇÐÉÝ ãÇÐË ãÇÐÃÝ ãÇÐÂÝ ãÇÓÔÂ ãÇÓË ãÇÓÂ ãÇÖÉ ãÇÖÅ ãÇÖÂ ãÇÙÔÃ ãÇÔÃ ãÇÅ ãÆÓÄ ãÆÖÙÄ ãÆÖÄ ãÆÖÄÏ ãÆÖÄÚ ãÆÖÄÝ ãÆÄ ãÊÍÚ ãÊÍÜ ãÊÐÓÀ ãÊÐÂÝ ãÊÓÔÅ ãÊÔÅ ãÊÀ ãÊÉÅ ãÊÄÜ ãÊÒ ãÊÃ ãÊÂ ãÍÐ ãÍÐÓ ãÍÐÓÂ ãÍÐÖ ãÍÐÖÂ ãÍÐÑ ãÍÐÀ ãÍÐÅ ãÍÐÂ ãÍÓ ãÍÓÖ ãÍÓÀ ãÍÓÄ ãÍÓÄÝ ãÍÓÅ ãÍÓÂ ãÍÓÂÝ ãÍÖ ãÍÖÙ ãÍÖÙÔ ãÍÖÔ ãÍÖÑ ãÍÖÄ ãÍÖÅ ãÍÖÏÂ ãÍÖÂ ãÍÖÚ ãÍÙÔÄ ãÍÙÄ ãÍÔ ãÍÔÄ ãÍÔÅ ãÍØÄ ãÍÛÄÜ ãÍÛÅ ãÍÛÅÜ ãÍÀ ãÍÄ ãÍÄÏ ãÍÄÏÝ ãÍÄÚ ãÍÄÜ ãÍÄÜÝ ãÍÄÝ ãÍÌ ãÍÒ ãÍÅ ãÍÅÚ ãÍÅÜ ãÍÅÜÝ ãÍÅÝ ãÍÂ ãÍÚ ãÍÜ ãÍÝ ãÐÕÖ ãÐÖÄÂ ãÐÄÂ ãÓÖÄÂ ãÓÄÂ ãÖÙÄÂ ãÖÄÏÂ ãÖÄÂ ãÖÄÂÚ ãÖÄÂÝ ãÛÄÂÜ ãÛÅÂÜ ãÀÒ ãÄÂ ãÄÂÚ ãÄÂÜ ãÄÂÜÝ ãÄÂÝ ãÌÒ ãÅÂ ãÅÂÜÝ ÁÇÐÜ ÁÇÙÒ ÁÇÄ ÁÊ ÁÊÍ ÁÊÍÐ ÁÊÍÐÓ ÁÊÍÐÑ ÁÊÍÐÚ ÁÊÍÓÔ ÁÊÍÓÚ ÁÊÍÖ ÁÊÍÖÙ ÁÊÍÖÙÔ ÁÊÍÖÔ ÁÊÍÖÔÑ ÁÊÍÖÏ ÁÊÍÖÚ ÁÊÍÖÝ ÁÊÍÙÔ ÁÊÍÙØ ÁÊÍÙÚ ÁÊÍÔ ÁÊÍÔÚ ÁÊÍÚ ÁÊÍÜ ÁÊÍÝ ÁÊÐÂ ÁÊÐÂÚ ÁÊÐÜ ÁÊÓÔ ÁÊÓÂ ÁÊÓÂÚ ÁÊÓÂÝ ÁÊÖ ÁÊÖÙÔ ÁÊÖÔ ÁÊÖÔÑ ÁÊÖØ ÁÊÖÂ ÁÊÙ ÁÊÙØÂ ÁÊÙÂÚ ÁÊÔÂ ÁÊÔÝ ÁÊÏ ÁÊÂ ÁÊÂÚ ÁÊÂÜ ÁÊÂÝ ÁÊÚ ÁÍ ÁÍÐ ÁÍÐÓ ÁÍÐÙ ÁÍÕ ÁÍÓ ÁÍÓÖ ÁÍÓÔ ÁÍÖ ÁÍÖÔ ÁÍÔ ÁÍÔÜ ÁÍÔÝ ÁÍØ ÁÍÛ ÁÍÒ ÁÍÏ ÁÍÚ ÁÍÜ ÁÐ ÁÐÕ ÁÐÓ ÁÐÖ ÁÐÖÉÚ ÁÐÖÅ ÁÐÖÂ ÁÐÖÂÚ ÁÐÙ ÁÐÙÉ ÁÐÑÉ ÁÐÑÌ ÁÐÑÅ ÁÐÑÂ ÁÐØ ÁÐÉ ÁÐÉÚ ÁÐÌ ÁÐË ÁÐËÚ ÁÐÅ ÁÐÏ ÁÐÂ ÁÐÂÚ ÁÐÚ ÁÐÝ ÁÕ ÁÕÔ ÁÓ ÁÓÔÌ ÁÓÔÅ ÁÓÉ ÁÓÉÚ ÁÓÉÝ ÁÓÄ ÁÓÄÜ ÁÓÒÅ ÁÓË ÁÓËÚ ÁÓËÝ ÁÓÂ ÁÓÂÚ ÁÓÂÝ ÁÓÜ ÁÓÝ ÁÖ ÁÖÙÉ ÁÖÙÌ ÁÖÙË ÁÖÙÂ ÁÖÔÅ ÁÖÔÂ ÁÖÑÉ ÁÖÑÌ ÁÖÑË ÁÖÑÂ ÁÖØ ÁÖÉ ÁÖÉÏ ÁÖÉÚ ÁÖÉÝ ÁÖÌ ÁÖÌÏ ÁÖÌÚ ÁÖÌÝ ÁÖË ÁÖËÏ ÁÖËÚ ÁÖËÝ ÁÖÏÂ ÁÖÂ ÁÖÂÚ ÁÖÂÝ ÁÙ ÁÙÔ ÁÙÔÉ ÁÙÔÌ ÁÙÔÂ ÁÙÑØÉ ÁÙÑØÌ ÁÙÑØÂ ÁÙÑÉÚ ÁÙÑÌÚ ÁÙÑËÚ ÁÙÑÂÚ ÁÙØÉ ÁÙØÌ ÁÙØË ÁÙØÂ ÁÙÉ ÁÙÉÚ ÁÙÌÚ ÁÙËÚ ÁÙÅ ÁÙÂÚ ÁÔ ÁÔÉ ÁÔÉÚ ÁÔÌ ÁÔÌÚ ÁÔË ÁÔËÚ ÁÔÅ ÁÔÅÝ ÁÔÂ ÁÔÂÚ ÁÔÜ ÁÔÝ ÁÑÉ ÁÑÉÚ ÁÑÉÜ ÁÑÉÝ ÁÑÌ ÁÑÌÚ ÁÑÌÜ ÁÑÌÝ ÁÑË ÁÑËÚ ÁÑËÜ ÁÑËÝ ÁÑÂ ÁÑÂÚ ÁÑÂÜ ÁÑÂÝ ÁØ ÁØÌ ÁØÅ ÁÛ ÁÛÉ ÁÛÄ ÁÛÅ ÁÛÂ ÁÛÜ ÁÉ ÁÉÚ ÁÉÜ ÁÉÝ ÁÄ ÁÄÒ ÁÄÝ ÁÌ ÁÌÚ ÁÌÜ ÁÌÝ ÁË ÁËÚ ÁËÜ ÁËÜÝ ÁËÝ ÁÅ ÁÅÚ ÁÅÜ ÁÅÜÝ ÁÅÝ ÁÏ ÁÏÂ ÁÂ ÁÂÚ ÁÂÜ ÁÂÝ ÁÚ ÁÜ ÁÝ ÎÇÍ ÎÆÔ ÎÍÐ ÎÍÐÓ ÎÍÐÙ ÎÍÐÙÂ ÎÍÓ ÎÍÓÔ ÎÍÓÝ ÎÍÖ ÎÍÙ ÎÍÔ ÎÍÔÑ ÎÍÔÜ ÎÍÔÝ ÎÍÛ ÎÍÄ ÎÍÒ ÎÍÚ ÎÍÝ ÎÓÒ ÎÙÔË ÎÔ ÎÒ ÎÝ ÈÇÐ ÈÇÐÖ ÈÇÕÔ ÈÇÓ ÈÇÓÙ ÈÇÓÒ ÈÇÖ ÈÇÖÙ ÈÇÙ ÈÇÔÝ ÈÇØ ÈÇÒ ÈÇÜ ÈÇÝ ÈÊÐ ÈÊÐÖ ÈÊÐÜ ÈÊÓÖ ÈÊÓÒ ÈÊÓÜ ÈÊÖ ÈÊÙ ÈÊÔ ÈÊÔÝ ÈÊÚ ÈÊÜÝ ÈÊÝ ÈÍ ÈÍÐ ÈÍÐÖ ÈÍÐÙ ÈÍÐØ ÈÍÐÝ ÈÍÓ ÈÍÓÖ ÈÍÓÔ ÈÍÓØ ÈÍÓÜ ÈÍÓÝ ÈÍÖÙ ÈÍÖÔ ÈÍÖÒ ÈÍÙ ÈÍÔ ÈÍÔÚ ÈÍÔÝ ÈÍÒ ÈÍÜ ÈÍÝ ÈÐ ÈÐÓ ÈÐÓÉ ÈÐÖ ÈÐÖËÚ ÈÐÙÉ ÈÐÑÌ ÈÐÑË ÈÐÑÂ ÈÐÉ ÈÐÌ ÈÐË ÈÐËÚ ÈÐËÝ ÈÐÏ ÈÐÂ ÈÐÂÚ ÈÕ ÈÕË ÈÓ ÈÓÖ ÈÓÖË ÈÓÔÉ ÈÓÔÌ ÈÓÔË ÈÓÔÂ ÈÓÛË ÈÓÉ ÈÓÉÒ ÈÓÉÚ ÈÓË ÈÓËÚ ÈÓËÜ ÈÓÅ ÈÓÂÚ ÈÖ ÈÖÙÌ ÈÖÙË ÈÖÙÂ ÈÖÔ ÈÖÔÉ ÈÖÑË ÈÖÉ ÈÖÉÜ ÈÖÌ ÈÖÌÏ ÈÖÌÚ ÈÖÌÝ ÈÖË ÈÖËÏ ÈÖËÚ ÈÖËÝ ÈÖÅ ÈÖÅÚ ÈÖÏÂ ÈÖÂ ÈÖÂÚ ÈÖÂÝ ÈÙ ÈÙÔÌ ÈÙÔË ÈÙÔÂ ÈÙÑØË ÈÙÑØÂ ÈÙÑËÚ ÈÙÑÂÚ ÈÙØÌ ÈÙØË ÈÙØÂ ÈÙÌÚ ÈÙËÚ ÈÙÂÚ ÈÙÚ ÈÔ ÈÔÉ ÈÔÉÝ ÈÔÌ ÈÔÌÚ ÈÔË ÈÔËÚ ÈÔÅ ÈÔÂ ÈÔÂÚ ÈÔÚ ÈÑ ÈÑË ÈÑËÚ ÈÑËÜ ÈÑËÝ ÈÑÅ ÈÑÂ ÈÑÂÚ ÈÑÂÜ ÈØÄ ÈØÅ ÈÉÒ ÈÉÚ ÈÉÜ ÈÌ ÈÌÚ ÈÌÜ ÈÌÝ ÈÒ ÈÒË ÈË ÈËÚ ÈËÜ ÈËÝ ÈÅ ÈÅÏ ÈÅÂ ÈÅÚ ÈÏ ÈÂ ÈÂÚ ÈÂÜ ÈÂÝ ÈÚ ÈÝ ÇÊ ÇÊÍ ÇÊÐ ÇÊÐÑ ÇÊÐÚ ÇÊÐÝ ÇÊÕÜ ÇÊÓ ÇÊÓÔ ÇÊÓÚ ÇÊÖ ÇÊÖÙ ÇÊÖÔ ÇÊÖØ ÇÊÖÏ ÇÊÖÚ ÇÊÖÝ ÇÊÙ ÇÊÙÔ ÇÊÙÒ ÇÊÔ ÇÊÔÚ ÇÊÔÜ ÇÊÔÝ ÇÊÑ ÇÊÑÚ ÇÊÑÜ ÇÊÑÝ ÇÊÒÜ ÇÊÏÝ ÇÊÚ ÇÊÜ ÇÊÜÝ ÇÊÝ ÇÍ ÇÍÐ ÇÍÐÓ ÇÍÐÙ ÇÍÐØ ÇÍÐÝ ÇÍÕÜ ÇÍÓÙ ÇÍÓÔ ÇÍÓÚ ÇÍÓÜ ÇÍÖÔ ÇÍÙ ÇÍÙÔ ÇÍÔ ÇÍÔÚ ÇÍØ ÇÍÏ ÇÍÏÝ ÇÍÚ ÇÍÜ ÇÐ ÇÐÕ ÇÐÓ ÇÐÖÀÚ ÇÐÖÚ ÇÐÙ ÇÐÙÄ ÇÐÑ ÇÐÑË ÇÐÑÅ ÇÐÑÂ ÇÐÀ ÇÐÉÝ ÇÐË ÇÐËÚ ÇÐÅ ÇÐÏ ÇÐÂ ÇÐÂÚ ÇÐÂÝ ÇÐÚ ÇÐÝ ÇÕÙÉ ÇÕÄ ÇÓ ÇÓÙ ÇÓÙÉ ÇÓÔ ÇÓÔÀ ÇÓÔË ÇÓÔÂ ÇÓÀ ÇÓÀÚ ÇÓÀÜ ÇÓÉ ÇÓÒ ÇÓËÚ ÇÓÅ ÇÓÂÚ ÇÓÜ ÇÖÙÀ ÇÖÙË ÇÖÑ ÇÖÑÀ ÇÖÀ ÇÖÀÏ ÇÖÀÚ ÇÖÀÝ ÇÖÉ ÇÖÄ ÇÖË ÇÖËÏ ÇÖËÚ ÇÖËÝ ÇÖÂ ÇÙ ÇÙÔ ÇÙÔÀ ÇÙÔË ÇÙÑØ ÇÙÑÀÚ ÇÙÑÚ ÇÙØÀ ÇÙØË ÇÙÀÚ ÇÙÒÂ ÇÙËÚ ÇÙÅ ÇÙÂ ÇÔ ÇÔÀ ÇÔÀÚ ÇÔÉ ÇÔÉÝ ÇÔÌ ÇÔË ÇÔËÚ ÇÔÂÝ ÇÔÚ ÇÔÝ ÇÑ ÇÑÀ ÇÑÀÚ ÇÑÀÜ ÇÑÀÝ ÇÑË ÇÑËÚ ÇÑËÜ ÇÑËÝ ÇÑÚ ÇÑÜ ÇÑÝ ÇØË ÇÛ ÇÛÉÜ ÇÛÄ ÇÀ ÇÀÚ ÇÉÒ ÇÄÒ ÇÒ ÇÒÏ ÇË ÇËÚ ÇËÜ ÇËÝ ÇÂÚ ÇÂÜ ÇÚ ÇÜ ÇÜÝ ÇÝ ÆÊ ÆÊÔÝ ÆÍÙ ÆÍÏ ÆÐ ÆÐÓ ÆÐÖÚ ÆÐÑ ÆÐÉ ÆÐÄ ÆÕ ÆÕÄ ÆÕÌ ÆÓ ÆÖ ÆÖÉÒ ÆÙ ÆÙÔ ÆÙÚ ÆÔÄ ÆØ ÆÉÌ ÆÄÚ ÆÏ ÆÚ ÆÜ ÆÝ ÊÍ ÊÍÐ ÊÍÐÓ ÊÍÐÙ ÊÍÐØ ÊÍÐÜ ÊÍÐÝ ÊÍÕÔ ÊÍÕÜ ÊÍÓ ÊÍÖ ÊÍÖÔ ÊÍÖØ ÊÍÖÒ ÊÍÙ ÊÍÙØ ÊÍÙÚ ÊÍÔ ÊÍÔÜ ÊÍÔÝ ÊÍÒ ÊÍÅ ÊÍÏÝ ÊÍÝ ÊÐ ÊÐÓ ÊÐÓÀ ÊÐÖ ÊÐÖÃÚ ÊÐÖÂ ÊÐÙ ÊÐÙÄ ÊÐÑÀ ÊÐÑÉ ÊÐÑÉÅ ÊÐÑÃ ÊÐÑÅ ÊÐØ ÊÐÀ ÊÐÀÜ ÊÐÉ ÊÐÉÅ ÊÐÉÚ ÊÐÄ ÊÐÄÏ ÊÐË ÊÐËÏ ÊÐÃ ÊÐÃÚ ÊÐÅ ÊÐÏ ÊÐÂ ÊÐÂÝ ÊÐÜ ÊÕ ÊÕÔ ÊÕÂ ÊÓÖÅ ÊÓÖÂ ÊÓÙË ÊÓÔÀ ÊÓÔÉ ÊÓÔË ÊÓÔÃ ÊÓÔÃÝ ÊÓÔÂ ÊÓÀ ÊÓÉ ÊÓÉÒ ÊÓÉÅ ÊÓÉÚ ÊÓÄ ÊÓÒ ÊÓÒÅ ÊÓÃÚ ÊÓÅ ÊÓÅÚ ÊÓÜ ÊÓÝ ÊÖÙÀ ÊÖÙÉ ÊÖÙË ÊÖÙÃ ÊÖÔË ÊÖÔÅ ÊÖÔÂ ÊÖØÂ ÊÖÀ ÊÖÀÏ ÊÖÀÚ ÊÖÀÝ ÊÖÉ ÊÖÉÒ ÊÖÉÅ ÊÖÉÚ ÊÖÉÝ ÊÖÄ ÊÖÄÜ ÊÖË ÊÖËÜ ÊÖÃ ÊÖÃÏ ÊÖÃÚ ÊÖÃÝ ÊÖÂ ÊÙ ÊÙÔ ÊÙÔÀ ÊÙÔÉ ÊÙÔË ÊÙÔÃ ÊÙÔÅ ÊÙÔÂ ÊÙØË ÊÙØÃ ÊÙØÅ ÊÙÉ ÊÙÄ ÊÙÄÚ ÊÙËÚ ÊÙÃÚ ÊÙÅ ÊÙÅÚ ÊÙÂ ÊÔÀ ÊÔÀÚ ÊÔÉ ÊÔÉÚ ÊÔÄÝ ÊÔËÜ ÊÔËÝ ÊÔÃ ÊÔÃÚ ÊÔÅ ÊÔÅÚ ÊÔÅÝ ÊÔÂ ÊÔÚ ÊÔÜ ÊÔÝ ÊÑÃ ÊÑÃÚ ÊØ ÊÛÂ ÊÀ ÊÀÒ ÊÀÚ ÊÀÜ ÊÀÝ ÊÉ ÊÉÒ ÊÉÒÏ ÊÉÚ ÊÉÜ ÊÉÜÝ ÊÉÝ ÊÄ ÊÄÜ ÊÒ ÊÒÃ ÊÒÅ ÊÒÏ ÊÒÝ ÊË ÊËÏÝ ÊËÚ ÊËÜ ÊËÝ ÊÃ ÊÃÚ ÊÃÜ ÊÃÝ ÊÅ ÊÅÚ ÊÅÜ ÊÂÚ ÊÂÝ ÊÝ Í ÍÐ ÍÐÓ ÍÐÓÌ ÍÐÖÅ ÍÐÙ ÍÐÑÄ ÍÐÑÅ ÍÐÌ ÍÐÃ ÍÐÅ ÍÐÅÝ ÍÐÏ ÍÐÂ ÍÐÝ ÍÕ ÍÕÙ ÍÕÌ ÍÕÂ ÍÓ ÍÓÖ ÍÓÖÌ ÍÓÙ ÍÓÙÄ ÍÓÙÃ ÍÓÔ ÍÓÔÀ ÍÓÔÄ ÍÓÔÄÂ ÍÓÔÌ ÍÓÔÅ ÍÓÔÂ ÍÓÀÜ ÍÓÄ ÍÓÄÒ ÍÓÄÜ ÍÓÒÃ ÍÓÒÅ ÍÓÅ ÍÓÅÚ ÍÓÅÜ ÍÓÚ ÍÓÜ ÍÓÝ ÍÖÙ ÍÖÙÄ ÍÖÔÀ ÍÖÔÄÂ ÍÖÔÌ ÍÖÔÃ ÍÖÔÅ ÍÖÔÂ ÍÖØÄ ÍÖØÅ ÍÖÀ ÍÖÄ ÍÖÄÚ ÍÖÌ ÍÖÒ ÍÖÒÃ ÍÖÅ ÍÖÏ ÍÖÂ ÍÖÜ ÍÙ ÍÙÔ ÍÙÔÄ ÍÙÔÌ ÍÙÔÃ ÍÙØ ÍÙÄ ÍÙÄÅ ÍÙÌ ÍÙÅ ÍÙÂ ÍÙÂÝ ÍÙÚ ÍÔ ÍÔÑ ÍÔÄ ÍÔÄÚ ÍÔÌ ÍÔÌÝ ÍÔÅ ÍÔÅÚ ÍÔÅÝ ÍÔÂ ÍÔÝ ÍÑÄ ÍÑÄÚ ÍÑÄÜ ÍÑÄÝ ÍØ ÍØÄ ÍØÃ ÍÛ ÍÛÀ ÍÛÜ ÍÀÏ ÍÀÚ ÍÀÝ ÍÄ ÍÄÅ ÍÄÂ ÍÄÚ ÍÄÝ ÍÌ ÍÌÒ ÍÌÏ ÍÌÚ ÍÌÜ ÍÌÝ ÍÒÃ ÍÒÅ ÍÒÜ ÍÅ ÍÅÜ ÍÅÝ ÍÂ ÍÂÚ ÍÂÜ ÍÂÝ ÍÚ ÍÜ ÍÜÝ ÍÝ Ð ÐÕÖ ÐÕÀ ÐÕÉ ÐÓ ÐÓÖ ÐÓÀ ÐÓÉ ÐÓÉÄ ÐÓÉÅ ÐÓÄ ÐÓÄÅ ÐÓË ÐÓËÂ ÐÖ ÐÖÉ ÐÖÉÚ ÐÖÄÚ ÐÖÌ ÐÖÌÅ ÐÖË ÐÖËÅ ÐÖËÂÚ ÐÖËÚ ÐÖÚ ÐÙË ÐÑ ÐÑÉ ÐÑÉÄ ÐÑÄ ÐÑÄÅ ÐÑË ÐÑËÅ ÐÑËÂ ÐÑÃ ÐÑÚ ÐØÄ ÐÀ ÐÀÉÜ ÐÉ ÐÉÄ ÐÉÅ ÐÉÝ ÐÄ ÐÄÌ ÐÄË ÐÄÅ ÐÄÅÚ ÐÄÏ ÐÄÚ ÐÄÝ ÐÌ ÐË ÐËÅ ÐËÏ ÐËÂ ÐËÚ ÐËÜ ÐËÝ ÐÃ ÐÅ ÐÅÂ ÐÅÂÝ ÐÏ ÐÂÝ ÐÚ ÐÝ ÕÖ ÕÖÉ ÕÔÉ ÕÀÜ ÕÉÄ ÕÌ ÕÒ ÕÒÅÂ ÕÒÏ ÕÒÂ ÕÜ ÓÖÉ ÓÖÉÂ ÓÖÅÂ ÓÙÀ ÓÙÉÅ ÓÙÂ ÓÔ ÓÔÀ ÓÔÉ ÓÔÉÄ ÓÔÉÅ ÓÔÄ ÓÔÄË ÓÔÄÅ ÓÔÌ ÓÔËÅ ÓÔÅÂ ÓÔÂ ÓÀ ÓÀÝ ÓÉ ÓÉÄ ÓÉÄÜ ÓÉÒ ÓÉÂÝ ÓÉÜ ÓÉÝ ÓÄ ÓÄÒ ÓÄÒÅ ÓÄÒÅÜ ÓÄÅ ÓÄÅÚ ÓÄÅÝ ÓÌÒ ÓÒ ÓÒÃ ÓÒÅÂ ÓË ÓËÂ ÓËÚ ÓËÜ ÓËÝ ÓÃ ÓÅ ÓÂÚ ÓÚ ÖÙÔ ÖÙÔÄ ÖÙÉ ÖÙÉÄ ÖÙÄ ÖÙÄÅ ÖÙÃ ÖÙÅÂ ÖÙÂ ÖÙÜ ÖÔ ÖÔÑ ÖÔÑÄ ÖÔÉ ÖÔÉÅ ÖÔÄ ÖÔÄÅ ÖÔË ÖÔËÂ ÖÔÂ ÖÑ ÖÑÉ ÖÑË ÖØ ÖØÄ ÖØÅÂ ÖÀÄ ÖÉ ÖÉÄ ÖÉÄÏ ÖÉÄÚ ÖÉÄÝ ÖÄ ÖÄÃ ÖÄÅ ÖÄÅÏ ÖÄÅÚ ÖÄÅÝ ÖÄÚ ÖÄÜ ÖÌÝ ÖÒ ÖÒÃ ÖÒÅÂ ÖË ÖËÅ ÖËÅÜ ÖÃÚ ÖÃÝ ÖÅÏÂ ÖÅÂ ÖÅÂÚ ÖÅÂÝ ÖÂ ÖÚ Ù ÙÔ ÙÔÀ ÙÔÉ ÙÔÉÄ ÙÔÄ ÙÔÄË ÙÔË ÙÑØ ÙÑØÄ ÙÑØË ÙÑÄÚ ÙÑËÚ ÙÑÚ ÙØ ÙØÄ ÙÀ ÙÀÒ ÙÉ ÙÉÒ ÙÉÒÅ ÙÉÅ ÙÉÂ ÙÉÚ ÙÄÅÚ ÙÄÚ ÙÒ ÙÒÃ ÙÒÅÂ ÙÒÂ ÙË ÙËÏÂ ÙÅ ÙÏ ÙÂ ÙÂÚ ÙÂÜ Ô ÔÑ ÔÑÜ ÔÀ ÔÀÝ ÔÉ ÔÉÄ ÔÉÄÚ ÔÉÅÚ ÔÉÂ ÔÉÚ ÔÉÝ ÔÄ ÔÄË ÔÄÚ ÔÄÜ ÔÌ ÔÌÃ ÔÌÅ ÔË ÔËÅ ÔËÂ ÔËÚ ÔËÜ ÔËÝ ÔÃ ÔÅ ÔÂ ÔÚ Ñ ÑÉ ÑÉÄ ÑÉÄÚ ÑÉÄÜ ÑÉÄÝ ÑÉÅ ÑÉÚ ÑÉÜ ÑÉÝ ÑÄ ÑÄÚ ÑÄÜ ÑÄÝ ÑË ÑËÂ ÑËÚ ÑËÜ ÑËÝ ÑÚ ÑÜ ÑÝ ØÀ ØÉ ØÉÄ ØÄ ØÂ ÛÀ ÛÉÅ ÛÉÜ ÛÄ ÛÒ ÛÒÅÂ ÛÒÂ ÛË ÛÜ ÀÉ ÀÒ ÀÒÏ ÀÒÚ ÀÏ ÀÚ ÀÝ ÉÄ ÉÄÚ ÉÄÜ ÉÄÝ ÉÒ ÉÒÅ ÉÒÂÜ ÉÅÏ ÉÅÜ ÉÅÜÝ ÉÏ ÉÚ ÉÜ ÉÜÝ ÉÝ Ä ÄÒ ÄÒÏ ÄÒÏÂ ÄÅ ÄÅÚ ÄÅÜ ÄÅÜÝ ÄÅÝ ÄÏ ÄÏÂ ÄÂ ÄÚ ÄÜ ÄÝ ÌÒ ÌÒÅ ÌÒÝ ÌÃ ÌÅÏ ÌÅÝ ÒË ÒËÜ ÒÃ ÒÃÜ ÒÅÂ ÒÅÂÚ ÒÏ ÒÂ ÒÂÚ ÒÚ ËÅ ËÅÚ ËÅÜ ËÅÝ ËÂ ËÂÚ ËÂÜ ËÂÝ ËÚ ËÜ ËÜÝ ËÝ ÃÏ ÃÚ ÃÜ ÃÝ Å ÅÏÂ ÅÂ ÅÂÚ ÅÂÝ ÅÚ ÏÝ Â ÂÚ Ú ÚÝ Ü ÜÝ Ý';const KORD=LAYOUT.map(k=>k.id);
+const HIDDEN=new Set(HIDDEN_RAW?HIDDEN_RAW.split(' ').map(w=>[...w].map(c=>KORD[c.charCodeAt(0)-192]).sort().join('+')):[]);
+
+const CJ='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',VJ='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',FJ=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+// 실제 속기 키보드가 출력하는 완성형 한글 2,350자(KS X 1001)
+const KSX=new Set('가각간갇갈갉갊감갑값갓갔강갖갗같갚갛개객갠갤갬갭갯갰갱갸갹갼걀걋걍걔걘걜거걱건걷걸걺검겁것겄겅겆겉겊겋게겐겔겜겝겟겠겡겨격겪견겯결겸겹겻겼경곁계곈곌곕곗고곡곤곧골곪곬곯곰곱곳공곶과곽관괄괆괌괍괏광괘괜괠괩괬괭괴괵괸괼굄굅굇굉교굔굘굡굣구국군굳굴굵굶굻굼굽굿궁궂궈궉권궐궜궝궤궷귀귁귄귈귐귑귓규균귤그극근귿글긁금급긋긍긔기긱긴긷길긺김깁깃깅깆깊까깍깎깐깔깖깜깝깟깠깡깥깨깩깬깰깸깹깻깼깽꺄꺅꺌꺼꺽꺾껀껄껌껍껏껐껑께껙껜껨껫껭껴껸껼꼇꼈꼍꼐꼬꼭꼰꼲꼴꼼꼽꼿꽁꽂꽃꽈꽉꽐꽜꽝꽤꽥꽹꾀꾄꾈꾐꾑꾕꾜꾸꾹꾼꿀꿇꿈꿉꿋꿍꿎꿔꿜꿨꿩꿰꿱꿴꿸뀀뀁뀄뀌뀐뀔뀜뀝뀨끄끅끈끊끌끎끓끔끕끗끙끝끼끽낀낄낌낍낏낑나낙낚난낟날낡낢남납낫났낭낮낯낱낳내낵낸낼냄냅냇냈냉냐냑냔냘냠냥너넉넋넌널넒넓넘넙넛넜넝넣네넥넨넬넴넵넷넸넹녀녁년녈념녑녔녕녘녜녠노녹논놀놂놈놉놋농높놓놔놘놜놨뇌뇐뇔뇜뇝뇟뇨뇩뇬뇰뇹뇻뇽누눅눈눋눌눔눕눗눙눠눴눼뉘뉜뉠뉨뉩뉴뉵뉼늄늅늉느늑는늘늙늚늠늡늣능늦늪늬늰늴니닉닌닐닒님닙닛닝닢다닥닦단닫달닭닮닯닳담답닷닸당닺닻닿대댁댄댈댐댑댓댔댕댜더덕덖던덛덜덞덟덤덥덧덩덫덮데덱덴델뎀뎁뎃뎄뎅뎌뎐뎔뎠뎡뎨뎬도독돈돋돌돎돐돔돕돗동돛돝돠돤돨돼됐되된될됨됩됫됴두둑둔둘둠둡둣둥둬뒀뒈뒝뒤뒨뒬뒵뒷뒹듀듄듈듐듕드득든듣들듦듬듭듯등듸디딕딘딛딜딤딥딧딨딩딪따딱딴딸땀땁땃땄땅땋때땍땐땔땜땝땟땠땡떠떡떤떨떪떫떰떱떳떴떵떻떼떽뗀뗄뗌뗍뗏뗐뗑뗘뗬또똑똔똘똥똬똴뙈뙤뙨뚜뚝뚠뚤뚫뚬뚱뛔뛰뛴뛸뜀뜁뜅뜨뜩뜬뜯뜰뜸뜹뜻띄띈띌띔띕띠띤띨띰띱띳띵라락란랄람랍랏랐랑랒랖랗래랙랜랠램랩랫랬랭랴략랸럇량러럭런럴럼럽럿렀렁렇레렉렌렐렘렙렛렝려력련렬렴렵렷렸령례롄롑롓로록론롤롬롭롯롱롸롼뢍뢨뢰뢴뢸룀룁룃룅료룐룔룝룟룡루룩룬룰룸룹룻룽뤄뤘뤠뤼뤽륀륄륌륏륑류륙륜률륨륩륫륭르륵른를름릅릇릉릊릍릎리릭린릴림립릿링마막만많맏말맑맒맘맙맛망맞맡맣매맥맨맬맴맵맷맸맹맺먀먁먈먕머먹먼멀멂멈멉멋멍멎멓메멕멘멜멤멥멧멨멩며멱면멸몃몄명몇몌모목몫몬몰몲몸몹못몽뫄뫈뫘뫙뫼묀묄묍묏묑묘묜묠묩묫무묵묶문묻물묽묾뭄뭅뭇뭉뭍뭏뭐뭔뭘뭡뭣뭬뮈뮌뮐뮤뮨뮬뮴뮷므믄믈믐믓미믹민믿밀밂밈밉밋밌밍및밑바박밖밗반받발밝밞밟밤밥밧방밭배백밴밸뱀뱁뱃뱄뱅뱉뱌뱍뱐뱝버벅번벋벌벎범법벗벙벚베벡벤벧벨벰벱벳벴벵벼벽변별볍볏볐병볕볘볜보복볶본볼봄봅봇봉봐봔봤봬뵀뵈뵉뵌뵐뵘뵙뵤뵨부북분붇불붉붊붐붑붓붕붙붚붜붤붰붸뷔뷕뷘뷜뷩뷰뷴뷸븀븃븅브븍븐블븜븝븟비빅빈빌빎빔빕빗빙빚빛빠빡빤빨빪빰빱빳빴빵빻빼빽뺀뺄뺌뺍뺏뺐뺑뺘뺙뺨뻐뻑뻔뻗뻘뻠뻣뻤뻥뻬뼁뼈뼉뼘뼙뼛뼜뼝뽀뽁뽄뽈뽐뽑뽕뾔뾰뿅뿌뿍뿐뿔뿜뿟뿡쀼쁑쁘쁜쁠쁨쁩삐삑삔삘삠삡삣삥사삭삯산삳살삵삶삼삽삿샀상샅새색샌샐샘샙샛샜생샤샥샨샬샴샵샷샹섀섄섈섐섕서석섞섟선섣설섦섧섬섭섯섰성섶세섹센셀셈셉셋셌셍셔셕션셜셤셥셧셨셩셰셴셸솅소속솎손솔솖솜솝솟송솥솨솩솬솰솽쇄쇈쇌쇔쇗쇘쇠쇤쇨쇰쇱쇳쇼쇽숀숄숌숍숏숑수숙순숟술숨숩숫숭숯숱숲숴쉈쉐쉑쉔쉘쉠쉥쉬쉭쉰쉴쉼쉽쉿슁슈슉슐슘슛슝스슥슨슬슭슴습슷승시식신싣실싫심십싯싱싶싸싹싻싼쌀쌈쌉쌌쌍쌓쌔쌕쌘쌜쌤쌥쌨쌩썅써썩썬썰썲썸썹썼썽쎄쎈쎌쏀쏘쏙쏜쏟쏠쏢쏨쏩쏭쏴쏵쏸쐈쐐쐤쐬쐰쐴쐼쐽쑈쑤쑥쑨쑬쑴쑵쑹쒀쒔쒜쒸쒼쓩쓰쓱쓴쓸쓺쓿씀씁씌씐씔씜씨씩씬씰씸씹씻씽아악안앉않알앍앎앓암압앗았앙앝앞애액앤앨앰앱앳앴앵야약얀얄얇얌얍얏양얕얗얘얜얠얩어억언얹얻얼얽얾엄업없엇었엉엊엌엎에엑엔엘엠엡엣엥여역엮연열엶엷염엽엾엿였영옅옆옇예옌옐옘옙옛옜오옥온올옭옮옰옳옴옵옷옹옻와왁완왈왐왑왓왔왕왜왝왠왬왯왱외왹왼욀욈욉욋욍요욕욘욜욤욥욧용우욱운울욹욺움웁웃웅워웍원월웜웝웠웡웨웩웬웰웸웹웽위윅윈윌윔윕윗윙유육윤율윰윱윳융윷으윽은을읊음읍읏응읒읓읔읕읖읗의읜읠읨읫이익인일읽읾잃임입잇있잉잊잎자작잔잖잗잘잚잠잡잣잤장잦재잭잰잴잼잽잿쟀쟁쟈쟉쟌쟎쟐쟘쟝쟤쟨쟬저적전절젊점접젓정젖제젝젠젤젬젭젯젱져젼졀졈졉졌졍졔조족존졸졺좀좁좃종좆좇좋좌좍좔좝좟좡좨좼좽죄죈죌죔죕죗죙죠죡죤죵주죽준줄줅줆줌줍줏중줘줬줴쥐쥑쥔쥘쥠쥡쥣쥬쥰쥴쥼즈즉즌즐즘즙즛증지직진짇질짊짐집짓징짖짙짚짜짝짠짢짤짧짬짭짯짰짱째짹짼쨀쨈쨉쨋쨌쨍쨔쨘쨩쩌쩍쩐쩔쩜쩝쩟쩠쩡쩨쩽쪄쪘쪼쪽쫀쫄쫌쫍쫏쫑쫓쫘쫙쫠쫬쫴쬈쬐쬔쬘쬠쬡쭁쭈쭉쭌쭐쭘쭙쭝쭤쭸쭹쮜쮸쯔쯤쯧쯩찌찍찐찔찜찝찡찢찧차착찬찮찰참찹찻찼창찾채책챈챌챔챕챗챘챙챠챤챦챨챰챵처척천철첨첩첫첬청체첵첸첼쳄쳅쳇쳉쳐쳔쳤쳬쳰촁초촉촌촐촘촙촛총촤촨촬촹최쵠쵤쵬쵭쵯쵱쵸춈추축춘출춤춥춧충춰췄췌췐취췬췰췸췹췻췽츄츈츌츔츙츠측츤츨츰츱츳층치칙친칟칠칡침칩칫칭카칵칸칼캄캅캇캉캐캑캔캘캠캡캣캤캥캬캭컁커컥컨컫컬컴컵컷컸컹케켁켄켈켐켑켓켕켜켠켤켬켭켯켰켱켸코콕콘콜콤콥콧콩콰콱콴콸쾀쾅쾌쾡쾨쾰쿄쿠쿡쿤쿨쿰쿱쿳쿵쿼퀀퀄퀑퀘퀭퀴퀵퀸퀼큄큅큇큉큐큔큘큠크큭큰클큼큽킁키킥킨킬킴킵킷킹타탁탄탈탉탐탑탓탔탕태택탠탤탬탭탯탰탱탸턍터턱턴털턺텀텁텃텄텅테텍텐텔템텝텟텡텨텬텼톄톈토톡톤톨톰톱톳통톺톼퇀퇘퇴퇸툇툉툐투툭툰툴툼툽툿퉁퉈퉜퉤튀튁튄튈튐튑튕튜튠튤튬튱트특튼튿틀틂틈틉틋틔틘틜틤틥티틱틴틸팀팁팃팅파팍팎판팔팖팜팝팟팠팡팥패팩팬팰팸팹팻팼팽퍄퍅퍼퍽펀펄펌펍펏펐펑페펙펜펠펨펩펫펭펴편펼폄폅폈평폐폘폡폣포폭폰폴폼폽폿퐁퐈퐝푀푄표푠푤푭푯푸푹푼푿풀풂품풉풋풍풔풩퓌퓐퓔퓜퓟퓨퓬퓰퓸퓻퓽프픈플픔픕픗피픽핀필핌핍핏핑하학한할핥함합핫항해핵핸핼햄햅햇했행햐향허헉헌헐헒험헙헛헝헤헥헨헬헴헵헷헹혀혁현혈혐협혓혔형혜혠혤혭호혹혼홀홅홈홉홋홍홑화확환활홧황홰홱홴횃횅회획횐횔횝횟횡효횬횰횹횻후훅훈훌훑훔훗훙훠훤훨훰훵훼훽휀휄휑휘휙휜휠휨휩휫휭휴휵휸휼흄흇흉흐흑흔흖흗흘흙흠흡흣흥흩희흰흴흼흽힁히힉힌힐힘힙힛힝');
+const part=(name,ks)=>ks.length>1?`${name}(${ks.map(x=>KEY[x].jamo).join('+')})`:name;
+function compose(k){
+  const c=k.filter(x=>CHO[x]),v=k.filter(x=>JUNG[x]),j=k.filter(x=>JONG[x]);
+  if(!v.length)return{why:'조합 중: 실제 자바맥스에서도 아직 아무것도 입력되지 않는 조합이에요.'};
+  const ci=!c.length?11:c.length===1?CHO[c[0]][0]:CHO2[[...c].sort().join('+')];
+  const vi=v.length===1?VIDX[v[0]]:VCOMB[[...v].sort().join('+')];
+  const ji=!j.length?0:j.length===1?JONG[j[0]][0]:JONG2[[...j].sort().join('+')];
+  if(ci===undefined)return{why:`초성 ${c.map(x=>KEY[x].jamo).join('+')}는 함께 쓰는 규칙이 없어요.`};
+  if(vi===undefined)return{why:`모음 ${v.map(x=>KEY[x].jamo).join('+')}는 함께 쓰는 규칙이 없어요.`};
+  if(ji===undefined)return{why:`받침 ${j.map(x=>KEY[x].jamo).join('+')}는 함께 쓰는 규칙이 없어요.`};
+  const text=String.fromCharCode(0xAC00+(ci*21+vi)*28+ji);
+  if(!KSX.has(text))return{why:'실제 속기 키보드에서는 나오지 않는 글자 조합이에요.'};
+  const ps=[c.length?'초성 '+part(CJ[ci],c):'초성 ㅇ(누르지 않음)','모음 '+part(VJ[vi],v)];if(j.length)ps.push('받침 '+part(FJ[ji],j));
+  return{text,why:ps.join(' + ')+' → '+text};
+}
+// 동시 약어(초급반 교재 '동시처리약자'·어미의 활용): 앞 글자(초성+모음) + 오른손 어미 약어를 한 번에.
+// m: 앞 글자에 받침으로 붙는 자음(FJ 번호), a: 뒤에 붙는 말
+const DONG=combo({'KeyJ+KeyM':{a:'는#'},'KeyH+KeyN':{a:'게#'},'Comma+KeyJ':{a:'면#'},'Comma+KeyL':{a:'면서#'},'KeyH+KeyJ':{a:'니까#'},'KeyH+Slash':{a:'고자#'},'KeyK+KeyO':{a:'처럼#'},'Comma+Slash':{a:'지만#'},'Comma+KeyM':{a:'.#'},
+ 'KeyK+KeyL':{m:8,a:'#수#'},'KeyK+Period':{m:8,a:'#때#'},'KeyK+Slash':{m:8,a:'지#'},'KeyK+KeyY':{m:8,a:'까#'},
+ 'Semicolon+Slash':{m:17,a:'니다.#'},'KeyP+Semicolon':{m:17,a:'니까?#'},'KeyJ+Period':{m:4,a:'다'},'KeyJ+Semicolon':{m:4,a:'다.#'}});
+function dongsi(k){
+  const c=k.filter(x=>CHO[x]),v=k.filter(x=>JUNG[x]),j=k.filter(x=>JONG[x]);
+  if(!v.length||j.length<2||c.length+v.length+j.length!==k.length)return null;
+  const e=DONG[[...j].sort().join('+')];if(!e)return null;
+  const ci=!c.length?11:c.length===1?CHO[c[0]][0]:CHO2[[...c].sort().join('+')];
+  const vi=v.length===1?VIDX[v[0]]:VCOMB[[...v].sort().join('+')];
+  if(ci===undefined||vi===undefined)return null;
+  const base=0xAC00+(ci*21+vi)*28,stem=String.fromCharCode(base),head=String.fromCharCode(base+(e.m||0));
+  if(!KSX.has(stem)||!KSX.has(head))return null;
+  const raw=head+e.a,text=clean(raw),ending=(e.m?FJ[e.m]:'')+e.a.replace(/#/g,' ').trimEnd();
+  return{text,raw,type:'abbr',why:`동시 약어: 앞 글자 ‘${stem}’ + 어미 ‘${ending}’ 한 번에 → ‘${text}’`};
+}
+function interpret(set){
+  const k=[...set];
+  if(!k.length)return null;
+  const id=[...k].sort().join('+'),cp=compose(k);
+  if(HIDDEN.has(id))return{text:'',type:'hidden',why:'미공개 약어: 실제 자바맥스에서는 단어가 입력되는 약어예요. 체험판에서만 내용을 공개하지 않아요.'};
+  if(!DICT[id]){const d=dongsi(k);if(d)return d}
+  if(DICT[id]){const w=clean(DICT[id]);if(!w)return{text:' ',raw:DICT[id],type:'abbr',why:'띄어쓰기: 오른손 ㄴ + ㄹ 한 번으로 한 칸 띄워요.'};return{text:w,raw:DICT[id],type:'abbr',why:SYM[w]?`기호 약어: 키 조합 한 번으로 ${SYM[w]}가 입력돼요.`:`약어: 키 조합 한 번으로 ‘${w}’ 전체가 입력돼요.`}}
+  return cp.text?{text:cp.text,type:'syl',why:cp.why}:{text:'',type:'bad',why:cp.why};
+}
+// 두벌식 최소 타수
+function typeCount(s){const dbl=new Set([9,10,11,14,15,16,19]),cl=new Set([3,5,6,9,10,11,12,13,14,15,18]);let n=0;for(const ch of s){const c=ch.charCodeAt(0)-0xAC00;if(c<0||c>11171){n++;continue}const v=Math.floor(c/28)%21,j=c%28;n+=1+(dbl.has(v)?2:1)+(j?(cl.has(j)?2:1):0)}return n}
+
+// ---------- 상태 ----------
+const S={step:1,max:1,chords:0,good:0,missions:{},r1:null,r2:null};
+const track=(e,d={})=>{(window.javaPlayEvents=window.javaPlayEvents||[]).push({e,...d,src:new URLSearchParams(location.search).get('src')||'direct',t:Date.now()})};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- 키보드 ----------
+const P=v=>(v/10)+'%',PY=v=>(v/5.6)+'%';
+const FNAME={thumb:'엄지',index:'검지',middle:'중지',ring:'약지',pinky:'새끼'};
+$('keys').innerHTML=`<span class="zone" style="left:4%;top:0">왼손 · 초성</span><span class="zone" style="right:4%;top:0">오른손 · 종성</span><span class="zone" style="left:50%;top:39%;transform:translateX(-50%)">엄지 · 중성</span>`+
+ LAYOUT.map(k=>`<button class="key ${k.role}${k.finger==='thumb'?' thumb':''}" data-k="${k.id}" data-fl="${k.hand==='L'?'왼':'오른'} ${FNAME[k.finger]}" ${k.off?'disabled':''} aria-label="${esc(k.jamo)} (${esc(LBL(k.id))})" style="left:${P(k.x)};top:${PY(k.y)};width:${P(k.w)};height:${PY(k.h)}"><span class="j">${k.jamo}</span><span class="l">${esc(LBL(k.id))}</span></button>`).join('')+'<canvas id="h3d" aria-hidden="true"></canvas>';
+
+// ---------- 손 모양: 3D 손(h3d)에 누를 키 위치를 넘김 ----------
+window.__h3dHome=(()=>{const c=id=>{const k=KEY[id];return[k.cx,k.y+k.h*0.5]};return{L:{pinky:c('KeyA'),ring:c('KeyS'),middle:c('KeyD'),index:c('KeyF'),thumb:c('Digit4')},R:{index:c('KeyJ'),middle:c('KeyK'),ring:c('KeyL'),pinky:c('Semicolon'),thumb:c('Digit7')}}})();
+const COL={cho:'#2f6bff',jung:'#ff6a3d',jong:'#12b886',abbr:'#8a5cf6'};
+function drawHands(keys,ghost){
+  const used=[],t={L:{},R:{}},acc={};
+  for(const id of keys||[]){const k=KEY[id];if(!k)continue;const key=k.hand+k.finger;(acc[key]=acc[key]||{h:k.hand,f:k.finger,pts:[],j:[],role:k.role}).pts.push([k.cx,k.y+k.h*0.5]);acc[key].j.push(k.jamo)}
+  for(const key in acc){const a=acc[key];t[a.h][a.f]=[a.pts.reduce((s,p)=>s+p[0],0)/a.pts.length,a.pts.reduce((s,p)=>s+p[1],0)/a.pts.length,ghost?'#ffd84d':COL[a.role]];used.push(`${a.h==='L'?'왼손':'오른손'} ${FNAME[a.f]}(${a.j.join('·')})`)}
+  $('pose').textContent=used.length?(ghost?'목표 손 모양: ':'')+used.join(' + '):'';
+  window.__h3dPending=[t,!!ghost];if(window.H3D)window.H3D.show(t,!!ghost);
+}
+let hintKeys=null,lastWhy='';
+const down=new Set(),touch=new Map(),chord=new Set();
+function paint(){
+  document.querySelectorAll('.key').forEach(b=>{b.classList.toggle('down',chord.has(b.dataset.k));b.classList.toggle('hint',!chord.size&&!!hintKeys&&hintKeys.includes(b.dataset.k))});
+  const r=interpret(chord);
+  $('live').innerHTML=chord.size?`${r&&r.type==='hidden'?'미공개 약어':r&&r.text?(SYM[r.text]||esc(r.text)):'<span style="color:#9aa1ae">조합 중…</span><span class="tag2" style="background:#3a3f4b">아직 글자·약어 아님</span>'}${r&&r.type!=='bad'?`<span class="tag2" style="background:${r.type==='abbr'?'#8a5cf6':r.type==='hidden'?'#6b7280':'#2f6bff'}">${r.type==='syl'?'글자':r.type==='hidden'?'실제 키보드엔 있음':'약어'}</span>`:''}<small>${[...chord].map(k=>KEY[k].jamo).join(' + ')}</small>`:(S.step===2&&freeText&&lcdFree?`<span style="color:#c9ced8">${esc(freeText.slice(-18))}</span><span style="display:inline-block;width:2px;height:28px;background:#ffd84d;vertical-align:middle;margin-left:3px"></span>`:'&nbsp;');
+  if(!chord.size&&hintKeys){const h=interpret(new Set(hintKeys)),txt=hintLabel||(h&&h.text)||'';
+    $('live').innerHTML=`<span class="tag2" style="background:#ffd84d;color:#3a2f00;margin-left:0;margin-right:8px">따라 해 보기</span>${esc(SYM[txt]||txt)}<small>${hintKeys.map(k=>KEY[k].jamo).join(' + ')}</small>`;
+    $('why').textContent='노란 테두리 키를 한꺼번에 누르세요. '+(h&&h.why?h.why:'');}
+  else $('why').textContent=chord.size&&r?r.why:lastWhy;
+  chord.size?drawHands([...chord],false):drawHands(hintKeys,true);
+}
+const SYM={' ':'␣ 띄어쓰기','?':'? 물음표','.':'. 마침표',',':', 쉼표','!':'! 느낌표','%':'% 퍼센트','(':'( 여는 괄호',')':') 닫는 괄호',':':': 쌍점','-':'- 붙임표'};
+var hintLabel='',lcdFree=true;function setHint(keys,label){hintKeys=keys||null;hintLabel=label||'';paint()}
+function commit(){if(!chord.size)return;lcdFree=true;const set=new Set(chord),r=interpret(set);if(hintLabel){hintKeys=null;hintLabel=''}lastWhy=r&&r.text?`방금 입력: ${r.why}`:r?r.why:'';chord.clear();paint();handle(set)}
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(![1,2,3].includes(S.step))return;
+  if(!ALL.has(e.code))return;
+  e.preventDefault();if(e.repeat)return;
+  down.add(e.code);chord.add(e.code);paint();
+});
+const maybeCommit=()=>{if(!down.size&&!touch.size)commit()};
+addEventListener('keyup',e=>{if(!down.has(e.code))return;down.delete(e.code);maybeCommit()});
+addEventListener('blur',()=>{down.clear();touch.clear();chord.clear();paint()});
+// 마우스: 클릭으로 고르고 '입력'. 터치·펜: 여러 손가락 동시 누름, 모두 떼면 입력.
+$('keys').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.key');if(!b)return;const k=b.dataset.k;
+  if(e.pointerType==='mouse'){chord.has(k)?chord.delete(k):chord.add(k);paint();return}
+  e.preventDefault();touch.set(e.pointerId,k);chord.add(k);paint();
+});
+const endTouch=e=>{if(!touch.has(e.pointerId))return;touch.delete(e.pointerId);maybeCommit()};
+addEventListener('pointerup',endTouch);addEventListener('pointercancel',endTouch);
+$('keys').addEventListener('click',e=>{if(e.detail!==0)return;const b=e.target.closest('.key');if(!b)return;const k=b.dataset.k;chord.has(k)?chord.delete(k):chord.add(k);paint()});
+$('vCommit').onclick=commit;
+function clearLcd(){chord.clear();lastWhy='';hintKeys=null;hintLabel='';lcdFree=false;paint()}
+$('vClear').onclick=clearLcd;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&[1,2,3].includes(S.step)&&e.target.tagName!=='INPUT')clearLcd()});
+{let on=true;try{on=localStorage.getItem('jp_hands')!=='0'}catch(_){}$('handsOn').checked=on;window.__handsOn=on;
+$('handsOn').addEventListener('change',e=>{window.__handsOn=e.target.checked;try{localStorage.setItem('jp_hands',e.target.checked?'1':'0')}catch(_){}window.H3D&&window.H3D.refresh()})}
+
+// ---------- 미션 공통 ----------
+function seqRender(el,segs,i){el.innerHTML=segs.map((s,n)=>[...s.t].map(ch=>`<span class="${n<i?'got':n===i?'next':''}">${esc(ch)}</span>`).join('')).join('')}
+function chips(el,keys){el.innerHTML=keys?keys.map(k=>`<span class="chip" style="background:var(--${KEY[k].role})">${KEY[k].jamo}</span>`).join('<span class="note">+</span>'):''}
+function fb(el,ok,msg){el.className='feedback '+(ok?'ok':'bad');el.textContent=msg}
+function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+
+const M2=[
+  {tag:'미션 1 / 6 · 한 글자 완성',desc:'왼손 검지(ㅎ) + 왼손 엄지(ㅏ) + 오른손 검지(ㄴ)를 한 번에.',segs:[{t:'한',k:['KeyV','Digit4','KeyJ']}]},
+  {tag:'미션 2 / 6 · 모음 조합',desc:'초성 ㅇ은 누르지 않아요. ㅑ는 엄지로 ㅏ + ㅡ를 함께, 받침 ㄱ은 오른손.',segs:[{t:'약',k:['Digit4','Digit6','KeyH']}]},
+  {tag:'미션 3 / 6 · 단어 완성',desc:'네 번의 조합으로 네 글자. 받침 없는 글자는 두 키면 됩니다.',segs:[{t:'소',k:['KeyA','Digit3']},{t:'리',k:['KeyX','Digit8']},{t:'자',k:['KeyD','Digit4']},{t:'바',k:['KeyR','Digit4']}]},
+  {tag:'미션 4 / 6 · 약어 체험',desc:'나라 이름은 첫소리 + 오른손 ㄲ. 미국은 ㅁ+ㄲ, 중국은 ㅈ+ㄲ, 한국은 ㅎ+ㄲ.',segs:[{t:'한국',k:['KeyV','KeyY']}]},
+  {tag:'미션 5 / 6 · 약어 체험',desc:'왼손 ㅅ·ㄱ + 엄지 ㅏ + 오른손 ㅂ·ㅈ, 다섯 키를 한 번에. 일반 타자 13번이 1번으로.',segs:[{t:'감사합니다.',k:['KeyA','KeyF','Digit4','Semicolon','Slash']}]},
+  {tag:'미션 6 / 6 · 동시 약어',desc:'앞 글자 ‘하’(ㅎ + ㅏ)와 오른손 어미 ㄹ·ㅅ을 한 번에 누르면 ‘할 수’.',segs:[{t:'할 수',k:['KeyV','Digit4','KeyK','KeyL']}]}
+];
+let m2i=0,m2s=0;const freeBuf=[];
+let freeText='';function renderFree(){let o='';for(const u of freeBuf){if(u.startsWith('↙'))o=o.replace(/ +$/,'')+u.slice(1);else o+=u}freeText=o;$('freeOut').textContent=o;paint()}
+const TRY=[['한',['KeyV','Digit4','KeyJ']],['꽃',['KeyF','KeyV','Digit3','KeyO']],['미국',['KeyZ','KeyY']],['감사합니다.',['KeyA','KeyF','Digit4','Semicolon','Slash']],['할 수',['KeyV','Digit4','KeyK','KeyL']],['1',['KeyQ']],['띄어쓰기',['KeyJ','KeyK']]];
+$('tryRow').insertAdjacentHTML('beforeend',TRY.map(([t],i)=>`<button class="btn" data-try="${i}" style="min-height:38px;padding:6px 14px">${t}</button>`).join(''));
+$('tryRow').addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(!b)return;setHint(TRY[+b.dataset.try][1],TRY[+b.dataset.try][0]);$('board').scrollIntoView({behavior:'smooth',block:'center'})});
+$('freeBack').onclick=()=>{freeBuf.pop();renderFree()};$('freeClear').onclick=()=>{freeBuf.length=0;renderFree()};
+function showM2(){
+  const m=M2[m2i];$('m2').classList.remove('win');
+  $('m2tag').textContent=m.tag;$('m2desc').textContent=m.desc;
+  seqRender($('m2target'),m.segs,m2s);chips($('m2hint'),m.segs[m2s]?.k);setHint(m.segs[m2s]?.k);
+}
+const SENT=[{t:'국민 여러분',k:['KeyF','KeyZ','KeyJ','Semicolon']},{t:'안녕하십니까?',k:['KeyC','KeyG','KeyL','KeyO']},{t:'감사합니다.',k:['KeyA','KeyF','Digit4','Semicolon','Slash']}];
+const SENT_TXT=SENT.map(s=>s.t).join(' ');
+const MIN_TYPE=typeCount(SENT_TXT);
+let m3i=0,m3n=0,m3t0=0;
+function showM3(){
+  const t=$('m3target');t.innerHTML='';
+  SENT.forEach((s,n)=>{if(n)t.insertAdjacentText('beforeend',' ');const sp=document.createElement('span');sp.innerHTML=[...s.t].map(ch=>`<span class="${n<m3i?'got':n===m3i?'next':''}">${esc(ch)}</span>`).join('');t.appendChild(sp)});
+  t.style.fontSize='clamp(22px,3.6vw,30px)';
+  $('m3stat').textContent=`속기 입력 ${m3n}번`;
+  const k=$('hintToggle').checked?SENT[m3i]?.k:null;chips($('m3hint'),k);setHint(k);
+}
+$('hintToggle').onchange=showM3;
+
+function handle(set){
+  const r=interpret(set);
+  if(S.step===1){
+    if(set.size>=3){fb($('fb0'),true,`${set.size}개 키 동시 입력 성공!${r&&r.type==='hidden'?' → 미공개 약어':r&&r.text?` → ${SYM[r.text]||'“'+r.text+'”'}`:''}`);$('m0').classList.add('win');S.missions.m0=true;S.max=Math.max(S.max,2);track('mission_complete',{id:'m0'});renderSteps()}
+    else{const keys=[...set].map(k=>KEY[k].jamo).join(' + ');
+      const res=!r||r.type==='bad'?'아무것도 입력되지 않는 조합이에요.':r.type==='hidden'?'미공개 약어예요.':`${SYM[r.text]||'‘'+r.text+'’'} 입력됐어요.`;
+      fb($('fb0'),false,`${keys}: ${res} 이번 미션은 키 3개 이상을 한 번에 누르기예요. 예: ㅎ + ㅏ + ㄴ`);$('fb0').className='feedback'}
+    return;
+  }
+  if(S.step===2){
+    if(m2i>=M2.length){if(r&&r.text){freeBuf.push(r.raw?r.raw.replace(/#/g,' ').replace(/\|/g,'\n'):r.text);renderFree()}else{shake($('free'))}return}
+    const m=M2[m2i],seg=m.segs[m2s];S.chords++;
+    if(r&&r.text===seg.t){S.good++;m2s++;
+      if(m2s>=m.segs.length){S.missions['m2_'+m2i]=true;track('mission_complete',{id:'m2_'+m2i});$('m2').classList.add('win');seqRender($('m2target'),m.segs,m2s);chips($('m2hint'),null);setHint(null);
+        fb($('fb2'),true,m2i<M2.length-1?'성공! 다음 미션으로 넘어갑니다.':'모든 미션 완료! 다음 단계로 가 보세요.');
+        setTimeout(()=>{if(m2i<M2.length-1){m2i++;m2s=0;showM2();$('fb2').textContent=''}else{m2i++;S.max=Math.max(S.max,3);$('free').hidden=false;renderSteps()}},900)}
+      else{fb($('fb2'),true,`“${seg.t}” 입력!`);showM2()}}
+    else{fb($('fb2'),false,r&&r.text?`“${r.text}”가 입력됐어요. 표시된 키만 함께 눌러보세요.`:'조합이 맞지 않아요. 표시된 키를 함께 눌러보세요.');shake($('m2'))}
+    return;
+  }
+  if(S.step===3&&!$('m3').hidden&&m3i<SENT.length){
+    if(!m3t0)m3t0=performance.now();
+    m3n++;S.chords++;
+    if(r&&r.text===SENT[m3i].t){S.good++;m3i++;fb($('fb3'),true,`“${r.text}”`)}else{fb($('fb3'),false,'다시 한 번!');shake($('m3'))}
+    showM3();
+    if(m3i>=SENT.length){S.r2={n:m3n,sec:(performance.now()-m3t0)/1000};S.missions.m3=true;track('challenge_complete',{normal:S.r1.n,steno:m3n});setHint(null);showCmp()}
+  }
+}
+
+// ---------- 라운드 1 ----------
+$('r1target').textContent=SENT_TXT;
+let r1n=0,r1t0=0;
+$('r1in').addEventListener('keydown',e=>{if(e.repeat||S.r1)return;if(!r1t0)r1t0=performance.now();r1n++;$('r1stat').textContent=`키 입력 ${r1n}번`});
+$('r1in').addEventListener('input',e=>{if(S.r1)return;if(e.target.value.replace(/\s/g,'')===SENT_TXT.replace(/ /g,'')){S.r1={n:Math.max(r1n,1),sec:(performance.now()-r1t0)/1000,measured:true};endR1()}});
+$('r1skip').onclick=()=>{if(S.r1)return;S.r1={n:MIN_TYPE,sec:null,measured:false};endR1()};
+function endR1(){$('r1in').disabled=true;$('r1skip').hidden=true;$('r1stat').textContent=S.r1.measured?`완료 · 키 입력 ${S.r1.n}번 · ${S.r1.sec.toFixed(1)}초`:`최소 타수 ${MIN_TYPE}번으로 계산합니다`;$('m3').hidden=false;$('kbSlot').hidden=false;showM3();$('m3').scrollIntoView({behavior:'smooth',block:'center'})}
+function showCmp(){
+  const a=S.r1.n,b=S.r2.n,cut=Math.round((1-b/a)*100);
+  $('cmp').hidden=false;
+  $('cmp').innerHTML=`<h3 style="font-size:22px">입력 횟수 ${a}번 → ${b}번, ${cut>0?cut+'% 줄었어요':'다음엔 더 줄여 봐요'}</h3><div class="bars">${bar('일반 타자',a,Math.max(a,b),'var(--mute)')}${bar('속기 입력',b,Math.max(a,b),'var(--cho)')}</div><p class="note">일반 타자 최소 타수는 ${MIN_TYPE}번(띄어쓰기 포함), 이 문장의 속기 최소 입력은 ${SENT.length}번입니다.</p>`;
+  S.max=Math.max(S.max,4);renderSteps();
+}
+const bar=(l,v,m,c)=>`<div class="b"><span>${l}</span><div class="t"><i style="width:${Math.max(4,v/m*100)}%;background:${c}"></i></div><span>${v}번</span></div>`;
+
+// ---------- 결과 ----------
+function showResult(){
+  const done=Object.keys(S.missions).length,total=1+M2.length+1;
+  const acc=S.chords?Math.round(S.good/S.chords*100):0,rate=Math.round(done/total*100);
+  const a=S.r1?.n,b=S.r2?.n,cut=a&&b?Math.round((1-b/a)*100):null;
+  $('resTitle').textContent=cut>0?`입력 횟수를 ${cut}% 줄였어요`:'체험 결과';
+  $('stats').innerHTML=[['입력 정확도',acc+'%',`${S.good} / ${S.chords} 조합`],['미션 성공률',rate+'%',`${done} / ${total} 미션`],['일반 타자',a?a+'번':'–',S.r1?.sec?S.r1.sec.toFixed(1)+'초':'최소 타수 기준'],['속기 입력',b?b+'번':'–',S.r2?S.r2.sec.toFixed(1)+'초':'미완료']].map(([l,v,s])=>`<div><span class="note">${l}</span><b>${v}</b><span class="note">${s}</span></div>`).join('');
+  $('bars').innerHTML=a&&b?`<span class="note">같은 문장 입력 횟수</span>${bar('일반 타자',a,Math.max(a,b),'var(--mute)')}${bar('속기 입력',b,Math.max(a,b),'var(--cho)')}`:'<span class="note">챌린지를 마치면 입력 횟수 비교가 표시됩니다.</span>';
+  drawCard(acc,rate,a,b,cut);track('result_view',{acc,rate});
+}
+async function drawCard(acc,rate,a,b,cut){
+  try{await document.fonts.ready}catch(e){}
+  const c=$('card'),x=c.getContext('2d'),F='Pretendard,"Apple SD Gothic Neo",sans-serif';
+  x.fillStyle='#1d2027';x.fillRect(0,0,1080,1080);
+  const cols=['#2f6bff','#ff6a3d','#0fa39a','#8a5cf6'];
+  for(let i=0;i<10;i++)for(let j=0;j<3;j++){x.fillStyle='#ffffff10';rr(x,60+i*98,700+j*98,84,84,14);x.fill()}
+  [[3,0],[4,1],[7,2],[9,0]].forEach(([i,j],n)=>{x.fillStyle=cols[n];rr(x,60+i*98,700+j*98,84,84,14);x.fill()});
+  x.fillStyle='#fff';x.font=`800 44px ${F}`;x.fillText('JAVA PLAY',60,110);
+  x.fillStyle='#9aa1ae';x.font=`500 30px ${F}`;x.fillText('누구나 경험하는 속기 · 체험 결과',60,160);
+  x.fillStyle='#fff';x.font=`800 96px ${F}`;x.fillText(cut>0?`입력 ${cut}% 감소`:'속기 체험 완료',60,330);
+  x.font=`500 34px ${F}`;x.fillStyle='#c9ced8';x.fillText(a&&b?`같은 문장 · 일반 타자 ${a}번 → 속기 ${b}번`:'동시 입력과 약어를 체험했어요',60,400);
+  [['정확도',acc+'%'],['미션 성공률',rate+'%']].forEach(([l,v],i)=>{x.fillStyle='#9aa1ae';x.font=`500 28px ${F}`;x.fillText(l,60+i*420,500);x.fillStyle='#fff';x.font=`800 72px ${F}`;x.fillText(v,60+i*420,580)});
+  const d=new Date();x.fillStyle='#9aa1ae';x.font=`500 24px ${F}`;x.fillText(`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`,60,1040);
+}
+function rr(x,X,Y,w,h,r){x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h)}
+$('copyLink').onclick=async()=>{try{await navigator.clipboard.writeText(location.href.split('#')[0]);$('copied').textContent='링크를 복사했어요'}catch(e){$('copied').textContent='주소창의 링크를 복사해 주세요'}track('share_click')};
+$('retry').onclick=()=>location.reload();
+document.querySelectorAll('[data-cta]').forEach(a=>a.addEventListener('click',()=>track('cta_click',{cta:a.dataset.cta})));
+// ---------- 대면 상담 전환 신청: 문구만 만들고 저장·전송하지 않음 ----------
+$('f2fOpen').onclick=()=>{const f=$('f2f');f.hidden=!f.hidden;$('f2fOpen').setAttribute('aria-expanded',String(!f.hidden));if(!f.hidden){track('f2f_open');f.scrollIntoView({behavior:'smooth',block:'start'});$('fName').focus({preventScroll:true})}};
+$('f2f').addEventListener('submit',e=>{e.preventDefault();
+  const v=id=>$(id).value.trim(),miss=[['fName','이름'],['fTel','연락처'],['fArea','희망 지역']].filter(([id])=>!v(id)).map(([,n])=>n);
+  if(miss.length){$('fErr').textContent='꼭 적어 주세요: '+miss.join(', ');return}
+  $('fErr').textContent='';
+  const lines=['[대면 상담 전환 신청]','이름: '+v('fName'),'연락처: '+v('fTel'),'희망 지역: '+v('fArea')];
+  if(v('fDate'))lines.push('희망 날짜: '+v('fDate'));if(v('fMemo'))lines.push('요청 사항: '+v('fMemo'));
+  const src=new URLSearchParams(location.search).get('src');lines.push('(JAVA PLAY 속기 체험에서 신청'+(src?' · '+src:'')+')');
+  $('fMsg').value=lines.join('\n');$('fOut').hidden=false;$('fCopied').textContent='';track('f2f_made');$('fOut').scrollIntoView({behavior:'smooth',block:'nearest'});
+});
+['fName','fTel','fArea'].forEach(id=>$(id).addEventListener('input',()=>{$('fErr').textContent=''}));
+$('fCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('fMsg').value);$('fCopied').textContent='복사했어요. 카카오톡 상담창에 붙여 넣으세요.'}catch(e){$('fMsg').select();$('fCopied').textContent='문구를 길게 눌러 직접 복사해 주세요.'}track('f2f_copy')};
+// ---------- 매달 바꾸는 구매 이벤트: on을 true로 하고 문구만 바꾸면 STEP 05에 표시 ----------
+const EVENT={on:false,title:'',desc:'',until:''};
+if(EVENT.on){$('evt').hidden=false;$('evtTitle').textContent=EVENT.title;$('evtDesc').textContent=EVENT.desc;$('evtUntil').textContent=EVENT.until?'· '+EVENT.until+'까지':''}
+
+// ---------- 단계 이동 ----------
+// 미션·도전·결과 기능 스위치: true로 바꾸면 5단계 미션형으로 돌아갑니다(추후 사용).
+const GAME=false;
+const NAMES=['이해하기','체험하기','도전하기','결과 확인','제품 만나보기'];
+const VIS=GAME?[1,2,3,4,5]:[1,2,5];
+if(!GAME){S.max=5;m2i=M2.length;$('m0').hidden=true;$('m2').hidden=true;$('free').hidden=false;
+  document.querySelectorAll('.stage').forEach(st=>{const n=+st.id.slice(1),k=st.querySelector('.kicker');if(k&&VIS.includes(n))k.textContent=`STEP 0${VIS.indexOf(n)+1} · ${NAMES[n-1]}`})}
+function renderSteps(){
+  $('steps').innerHTML=VIS.map((n,i)=>`<button class="${n===S.step?'on':n<S.max?'done':''}" data-s="${n}" ${n>S.max?'disabled style="opacity:.45"':''}>${i+1}. ${NAMES[n-1]}</button>`).join('');
+  const last=VIS[VIS.length-1],nx=VIS[VIS.indexOf(S.step)+1];
+  $('next').disabled=S.step===last||(nx>S.max);$('next').style.opacity=$('next').disabled?.45:1;
+  $('prev').style.visibility=S.step!==VIS[0]?'visible':'hidden';
+  $('next').textContent=S.step===last?'체험 완료':nx>S.max?'미션을 완료하면 열려요':'다음 단계';
+}
+$('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)go(+b.dataset.s)});
+$('next').onclick=()=>go(VIS[VIS.indexOf(S.step)+1]);$('prev').onclick=()=>go(VIS[VIS.indexOf(S.step)-1]);
+function go(n){
+  if(!VIS.includes(n)||n>S.max)return;S.step=n;lastWhy='';chord.clear();down.clear();paint();
+  document.querySelectorAll('.stage').forEach((s,i)=>s.classList.toggle('on',i+1===n));
+  $('kbSlot').hidden=!((GAME&&n===1)||n===2||(n===3&&S.r1&&!S.r2));
+  setHint(null);
+  if(n===1){runDemo()}
+  if(n===2){if(m2i<M2.length)showM2()}
+  if(n===3&&S.r1&&!S.r2)showM3();
+  if(n===4)showResult();
+  if(n===5)S.max=5;
+  if(n===4)S.max=Math.max(S.max,5);
+  renderSteps();track('step_view',{step:n});scrollTo({top:0,behavior:'smooth'});
+}
+let demoTimer;
+function runDemo(){
+  clearInterval(demoTimer);let t=0;
+  const seq=[...document.querySelectorAll('#seqDemo .mini')],sb=document.querySelector('#seqDemo .big');
+  const ch=[...document.querySelectorAll('#chordDemo .mini')],cb=document.querySelector('#chordDemo .big');
+  const tick=()=>{const p=t%6;seq.forEach((m,i)=>m.classList.toggle('lit',i<p&&p<=4));sb.classList.toggle('lit',p===4||p===5);ch.forEach(m=>m.classList.toggle('lit',p===1));cb.classList.toggle('lit',p>=2&&p<=5);t++};
+  tick();demoTimer=setInterval(tick,650);
+}
+go(1);
+}
+</script>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+<script type="module">
+// 3D 손: WebXR generic-hand(MIT, Amazon) + three.js(MIT)
+import {createHands,makePoser} from './hands.js';
+const cv=document.getElementById('h3d');
+try{
+  const H=await createHands(cv,1000,560,{scale:2400});const P=makePoser(H);P.setHome(window.__h3dHome);
+    let last=[{L:{},R:{}},false];
+  const T3=H.THREE,rings=[];
+  const ringAt=(i,x,y,col)=>{let r=rings[i];if(!r){const g=new T3.Group();const m1=new T3.Mesh(new T3.TorusGeometry(24,4.5,16,48),new T3.MeshBasicMaterial({transparent:true,depthTest:false}));const m2=new T3.Mesh(new T3.TorusGeometry(24,11,16,48),new T3.MeshBasicMaterial({transparent:true,opacity:.28,depthTest:false}));const m3=new T3.Mesh(new T3.TorusGeometry(29,1.6,8,48),new T3.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,depthTest:false}));g.add(m2,m1,m3);g.renderOrder=10;[m1,m2,m3].forEach(m=>m.renderOrder=10);H.scene.add(g);r=rings[i]={g,m1,m2}}r.g.visible=true;r.g.position.set(x,-y,500);r.m1.material.color.set(col);r.m2.material.color.set(col)};
+  const render=()=>{const [t]=last;let n=0;rings.forEach(r=>r.g.visible=false);for(const h of ['L','R']){const tt=t[h]||{};const vis=window.__handsOn!==false;H.hands[h].holder.visible=vis;if(!vis)continue;P.pose(h,tt);for(const f in tt)ringAt(n++,tt[f][0],tt[f][1],tt[f][2])}H.renderer.render(H.scene,H.cam)};
+  const size=()=>{const r=cv.getBoundingClientRect();if(r.width)H.renderer.setSize(r.width,r.height,false);render()};
+  window.H3D={show(t,g){last=[t,g];render()},refresh(){render()}};
+  if(window.__h3dPending)last=window.__h3dPending;
+  new ResizeObserver(size).observe(cv);size();
+}catch(e){cv.remove();console.warn('3D 손을 불러오지 못했어요',e)}
+</script>
+</body>
+</html>
