@@ -180,7 +180,7 @@ main{padding-block:28px 40px}
 .legend{display:flex;gap:8px 14px;flex-wrap:wrap;justify-content:center;margin-top:14px;font-size:13px;color:#aab1bd}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
 .legend b{color:#fff}
-@media (orientation:landscape) and (max-height:520px){header{position:static}.board{padding:6px 8px;border-radius:14px}.lcd{padding:4px 12px;margin:0 auto 4px;max-width:70%}.lcd .live{font-size:18px;height:26px;line-height:26px}.lcd .live small{font-size:12px}.lcd .why{display:none}.sclip{aspect-ratio:1000/430;overflow:hidden;width:min(100%,calc((100svh - 52px)*2.33));margin:0 auto}.steno{max-width:none;width:100%}.pose{font-size:13px;margin-top:4px}}
+@media (orientation:landscape) and (max-height:520px){header{position:static}.board{padding:6px 8px;border-radius:14px}.lcd{padding:4px 12px;margin:0 auto 4px;max-width:70%}.lcd .live{font-size:18px;height:26px;line-height:26px}.lcd .live small{font-size:12px}.lcd .why{display:none}.sclip{aspect-ratio:1000/475;overflow:hidden;width:min(100%,calc((100svh - 52px)*2.1));margin:0 auto}.steno{max-width:none;width:100%}.pose{font-size:13px;margin-top:4px}}
 .rot{display:none;text-align:center;font-size:12.5px;color:#aab1bd;margin:-4px 0 6px}@media (max-width:600px) and (orientation:portrait){.rot{display:block}}
 @media(max-width:600px){.key .l{display:none}.key.down::after,.key.hint::after{display:none}.board{padding:12px 6px;border-radius:18px}.lcd{margin-bottom:12px}}
 </style>
@@ -298,7 +298,7 @@ const KS=72,KY=[40,112,184];
 const LAYOUT=[
  ...[['KeyQ','KeyA','KeyZ'],['KeyW','KeyS','KeyX'],['KeyE','KeyD','KeyC'],['KeyR','KeyF','KeyV'],['KeyT','KeyG','KeyB']].flatMap((col,ci)=>col.map((id,ri)=>[id,'L',['pinky','ring','middle','index','index'][ci],40+ci*KS,KY[ri]+(ci===0?26:0)])),
  ...[['KeyY','KeyH','KeyN'],['KeyU','KeyJ','KeyM'],['KeyI','KeyK','Comma'],['KeyO','KeyL','Period'],['KeyP','Semicolon','Slash']].flatMap((col,ci)=>col.map((id,ri)=>[id,'R',['index','index','middle','ring','pinky'][ci],562+ci*KS,KY[ri]+(ci===4?26:0)])),
- ...['Digit3','Digit4','Digit5','Digit6','Digit7','Digit8'].map((id,i)=>[id,i<3?'L':'R','thumb',302+i*66,[300,284,272,272,284,300][i],62,84])
+ ...['Digit3','Digit4','Digit5','Digit6','Digit7','Digit8'].map((id,i)=>[id,i<3?'L':'R','thumb',302+i*66,[340,324,312,312,324,340][i],62,84])
 ].map(([id,hand,finger,x,y,w=66,h=66])=>({id,hand,finger,x,y,w,h,cx:x+w/2,cy:y+h/2,off:!!OFF[id],role:CHO[id]?'cho':JUNG[id]?'jung':JONG[id]?'jong':WORD[id]?'abbr':'off',jamo:CHO[id]?CHO[id][1]:JUNG[id]||(JONG[id]?JONG[id][1]:WORD[id]||OFF[id])}));
 const KEY=Object.fromEntries(LAYOUT.map(k=>[k.id,k]));
 const LBL=c=>({Semicolon:';',Comma:',',Period:'.',Slash:'/'}[c]||c.replace(/^(Key|Digit)/,''));
