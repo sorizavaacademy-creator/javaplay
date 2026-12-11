@@ -181,6 +181,10 @@ main{padding-block:28px 40px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
 .legend b{color:#fff}
 @media (orientation:landscape) and (max-height:520px){header{position:static}.board{padding:6px 8px;border-radius:14px}.lcd{padding:4px 12px;margin:0 auto 4px;max-width:70%}.lcd .live{font-size:18px;height:26px;line-height:26px}.lcd .live small{font-size:12px}.lcd .why{display:none}.sclip{aspect-ratio:1000/475;overflow:hidden;width:min(100%,calc((100svh - 52px)*2.1));margin:0 auto}.steno{max-width:none;width:100%}.pose{font-size:13px;margin-top:4px}}
+.steno .kmini{display:none;position:absolute;left:41.2%;width:12.6%;top:7%;height:37%;border-radius:12px;background:#2563eb;box-shadow:inset 0 0 0 2px #0d1a3a;color:#fff;font-weight:800;align-items:center;justify-content:center;text-align:center;overflow:hidden;line-height:1.1;padding:4px;word-break:keep-all;font-size:clamp(14px,3.4vw,30px)}
+.steno .kmini.long{font-size:clamp(9px,1.8vw,17px);word-break:break-all}
+.steno .kmini:empty{background:transparent;box-shadow:inset 0 0 0 2px #2563eb55}
+@media (pointer:coarse),(max-width:600px),(max-height:520px){.steno .kmini{display:flex}}
 .rot{display:none;text-align:center;font-size:12.5px;color:#aab1bd;margin:-4px 0 6px}@media (max-width:600px) and (orientation:portrait){.rot{display:block}}
 @media(max-width:600px){.key .l{display:none}.key.down::after,.key.hint::after{display:none}.board{padding:12px 6px;border-radius:18px}.lcd{margin-bottom:12px}}
 </style>
@@ -365,7 +369,7 @@ const P=v=>(v/10)+'%',PY=v=>(v/5.6)+'%';
 const FNAME={thumb:'엄지',index:'검지',middle:'중지',ring:'약지',pinky:'새끼'};
 const SECT=[['<b>자음</b><i>왼손</i>','sL',k=>k.hand==='L'&&k.finger!=='thumb'],['<b>모음</b><i>엄지</i>','sT',k=>k.finger==='thumb'],['<b>받침</b><i>오른손</i>','sR',k=>k.hand==='R'&&k.finger!=='thumb']].map(([name,cls,f])=>{const ks=LAYOUT.filter(f),pd=8,x0=Math.min(...ks.map(k=>k.x))-pd,y0=Math.min(...ks.map(k=>k.y))-pd,x1=Math.max(...ks.map(k=>k.x+k.w))+pd,y1=Math.max(...ks.map(k=>k.y+k.h))+pd;
   return `<div class="sector ${cls}" aria-hidden="true" style="left:${P(x0)};top:${PY(y0)};width:${P(x1-x0)};height:${PY(y1-y0)}"><span>${name}</span></div>`}).join('');
-$('keys').innerHTML=SECT+
+$('keys').innerHTML=SECT+'<div class="kmini" id="mini" aria-hidden="true"></div>'+
  LAYOUT.map(k=>`<button class="key ${k.role}${k.finger==='thumb'?' thumb':''}" data-k="${k.id}" data-fl="${k.hand==='L'?'왼':'오른'} ${FNAME[k.finger]}" ${k.off?'disabled':''} aria-label="${esc(k.jamo)} (${esc(LBL(k.id))})" style="left:${P(k.x)};top:${PY(k.y)};width:${P(k.w)};height:${PY(k.h)}"><span class="j">${k.jamo}</span></button>`).join('')+'<canvas id="h3d" aria-hidden="true"></canvas>';
 
 // ---------- 손 모양: 3D 손(h3d)에 누를 키 위치를 넘김 ----------
@@ -423,6 +427,8 @@ const endTouch=e=>{if(!touch.has(e.pointerId))return;touch.delete(e.pointerId);i
 addEventListener('pointerup',endTouch);addEventListener('pointercancel',endTouch);
 $('keys').addEventListener('click',e=>{if(e.detail!==0)return;const b=e.target.closest('.key');if(!b)return;const k=b.dataset.k;chord.has(k)?chord.delete(k):chord.add(k);paint()});
 $('vCommit').onclick=commit;
+{const upd=()=>{const m=$('mini');if(!m)return;const c=$('live').cloneNode(true);c.querySelectorAll('.tag2,small,.caret').forEach(e=>e.remove());let s=c.textContent.replace(/\u00a0/g,' ').trim();if(!chord.size&&!hintKeys&&S.step===2&&lcdFree&&freeBuf.length)s=String(freeBuf[freeBuf.length-1]).replace(/↙|#/g,'').trim()||'␣';if(s.length>8)s=s.slice(0,7)+'…';m.textContent=s;m.classList.toggle('long',s.length>2)};
+ new MutationObserver(upd).observe($('live'),{childList:true,subtree:true,characterData:true});upd()}
 {const fit=window.__fitLand=()=>{if(matchMedia('(orientation:landscape) and (max-height:520px)').matches&&S.step===2)$('board').scrollIntoView({block:'start'})};
  matchMedia('(orientation:landscape)').addEventListener('change',()=>setTimeout(fit,350))}
 {const set=(open,scroll)=>{$('guide2').hidden=!open;$('guideOpen').hidden=open;if(innerWidth<=600)$('freeNote').hidden=!open;try{localStorage.setItem('jp_guide',open?'1':'0')}catch(_){}
