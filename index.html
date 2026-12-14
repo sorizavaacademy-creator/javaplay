@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" class="lcdA kbA">
+<html lang="ko" class="lcdA kbM1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -50,6 +50,23 @@ button{font:inherit;cursor:pointer}
 
 <style id="kbNew">
 :root .steno .key.cho{--rc:#2f6bff;--rd:#1f4fd6}:root .steno .key.jung{--rc:#ff6a3d;--rd:#e04a1f}:root .steno .key.jong{--rc:#12a98f;--rd:#0b8a74}:root .steno .key.abbr{--rc:#8a5cf6;--rd:#6d3fe0}
+/* M1 미니멀 화이트 */
+:root.kbM1 .steno .key.key{border-radius:20%;background:linear-gradient(180deg,#ffffff,#f7f8fa)!important;box-shadow:inset 0 0 0 1px #e3e6eb,0 1px 1px #0000000d,0 4px 10px -4px #0f172a26!important}
+:root.kbM1 .steno .key.key.thumb{border-radius:24% 24% 42% 42%}
+:root.kbM1 .steno .key.key .j{color:#1f2430!important;font-weight:600!important}
+:root.kbM1 .steno .key.key::after{content:''!important;display:block!important;position:absolute;left:38%;right:38%;bottom:12%;top:auto;height:3px;border-radius:3px;background:var(--rc);opacity:.9}
+:root.kbM1 .steno .key.key.down{transform:translateY(1px);background:var(--rc)!important;box-shadow:inset 0 0 0 1px var(--rd),0 2px 8px -2px color-mix(in srgb,var(--rc) 60%,transparent)!important}
+:root.kbM1 .steno .key.key.down .j{color:#fff!important}
+:root.kbM1 .steno .key.key.down::after{background:#fff;opacity:.8}
+@media(max-width:600px),(max-height:520px){:root.kbM1 .steno .key.key::after{bottom:7%;height:2px;left:40%;right:40%}:root.kbM1 .steno .key.key .j{margin-top:-8%}}
+/* M2 그라파이트 */
+:root.kbM2 .steno .key.key{border-radius:12px;background:linear-gradient(180deg,#3a3f48,#2b2f36)!important;box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #00000040,0 2px 0 #1b1e23,0 6px 12px -4px #0007!important}
+:root.kbM2 .steno .key.key.thumb{border-radius:14px 14px 40% 40%}
+:root.kbM2 .steno .key.key .j{color:#f3f4f6!important;font-weight:600!important}
+:root.kbM2 .steno .key.key::after{content:''!important;display:block!important;position:absolute;left:38%;right:38%;bottom:12%;top:auto;height:3px;border-radius:3px;background:var(--rc)}
+:root.kbM2 .steno .key.key.down{transform:translateY(2px);background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 85%,#fff),var(--rc))!important;box-shadow:inset 0 1px 0 #ffffff40,0 0 0 #0000,0 4px 10px -2px color-mix(in srgb,var(--rc) 60%,transparent)!important}
+:root.kbM2 .steno .key.key.down .j{color:#fff!important}
+:root.kbM2 .steno .key.key.down::after{background:#fff;opacity:.85}
 /* A 파스텔 소프트 */
 :root.kbA .steno .key{border-radius:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 7%,#fff),color-mix(in srgb,var(--rc) 16%,#fff))!important;box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1.5px color-mix(in srgb,var(--rc) 22%,#fff),0 3px 0 color-mix(in srgb,var(--rc) 30%,#d9dde4),0 8px 14px -8px color-mix(in srgb,var(--rc) 55%,transparent)!important}
 :root.kbA .steno .key.thumb{border-radius:18px 18px 46% 46%}
