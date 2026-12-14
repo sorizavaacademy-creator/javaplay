@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" class="lcdA">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -25,6 +25,27 @@ button{font:inherit;cursor:pointer}
 .note{font-size:13px;color:var(--mute)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<style id="lcdNew">
+:root .board .lcd{position:relative;border-radius:18px!important;padding:14px 20px 12px 20px;overflow:hidden;color:#fff;max-width:660px}
+:root .board .lcd::before{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#ffffff 0.6px,transparent 0.7px);background-size:6px 6px;opacity:.07}
+:root .board .lcd .live,.board .lcd .why{position:relative}
+:root .board .lcd .live small{display:inline-block;margin-left:10px;padding:2px 9px;border-radius:999px;background:#ffffff26;color:#eef3ff;font-size:13px;font-weight:600;vertical-align:middle;line-height:1.5}
+:root .board .lcd .why{color:#d6e2ff;opacity:.95}
+:root .board .lcd .tag2{border-radius:999px!important;padding:3px 10px!important;font-size:12px!important;vertical-align:middle}
+:root .board .lcd .ftxt{color:#fff;opacity:.92}
+:root .board .lcd .caret{display:inline-block;width:2px;height:.95em;margin-left:3px;vertical-align:-.1em;background:#fff;border-radius:1px;animation:lcdblink 1s steps(1) infinite}
+@keyframes lcdblink{50%{opacity:0}}
+/* A: 블루 그라데이션 */
+:root.lcdA .board .lcd{background:linear-gradient(135deg,#4f8dff 0%,#2f6bff 45%,#1d4ed8 100%)!important;box-shadow:inset 0 1px 0 #ffffff55,inset 0 -1px 0 #00000022,0 12px 26px -10px #1d4ed8aa!important;border:0}
+/* B: 네이비 글래스 */
+:root.lcdB .board .lcd{background:linear-gradient(180deg,#14234d 0%,#0e1a3a 100%)!important;box-shadow:inset 0 0 0 1px #3d6bff55,inset 0 1px 0 #ffffff22,0 0 0 4px #2f6bff1a,0 12px 28px -10px #0b1530cc!important}
+:root.lcdB .board .lcd .live{text-shadow:0 0 14px #5b8cff88}
+:root.lcdB .board .lcd .why{color:#9fb6ee}
+:root.lcdB .board .lcd .caret{background:#7aa2ff;box-shadow:0 0 8px #7aa2ff}
+@media(max-width:560px){:root .board .lcd{padding:10px 14px;border-radius:14px!important}}
+@media (orientation:landscape) and (max-height:520px){:root .board .lcd{padding:5px 14px;border-radius:12px!important;max-width:70%}:root .board .lcd .live small{font-size:11px;padding:1px 7px}}
 </style>
 </head>
 <body>
@@ -181,13 +202,7 @@ main{padding-block:28px 40px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
 .legend b{color:#fff}
 @media (orientation:landscape) and (max-height:520px){header{position:static}.board{padding:6px 8px;border-radius:14px}.lcd{padding:4px 12px;margin:0 auto 4px;max-width:70%}.lcd .live{font-size:18px;height:26px;line-height:26px}.lcd .live small{font-size:12px}.lcd .why{display:none}.sclip{aspect-ratio:1000/475;overflow:hidden;width:min(100%,calc((100svh - 52px)*2.1));margin:0 auto}.steno{max-width:none;width:100%}.pose{font-size:13px;margin-top:4px}}
-.steno .kmini{display:none;position:absolute;left:50%;top:21%;transform:translate(-50%,-50%) scale(.85);white-space:nowrap;min-width:9%;padding:.35em .7em;border-radius:999px;background:#fff;color:#1f4fd6;font-weight:800;text-align:center;line-height:1.15;word-break:keep-all;font-size:clamp(13px,2.6vw,24px);box-shadow:0 6px 18px #1f4fd633,0 0 0 2px #1f4fd622;opacity:0;transition:opacity .18s,transform .18s;z-index:4;pointer-events:none}
-.steno .kmini::after{content:'';position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:#fff;transform:translateX(-50%) rotate(45deg);box-shadow:2px 2px 4px #1f4fd61a;border-radius:2px}
-.steno .kmini.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
-.steno .kmini.long{font-size:clamp(10px,1.6vw,16px);border-radius:14px}
-:root[data-theme=dark] .steno .kmini,:root[data-theme=dark] .steno .kmini::after{background:#2b3140;color:#9db8ff}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .steno .kmini,:root:not([data-theme=light]) .steno .kmini::after{background:#2b3140;color:#9db8ff}}
-@media (pointer:coarse),(max-width:600px),(max-height:520px){.steno .kmini{display:block}}
+
 .rot{display:none;text-align:center;font-size:12.5px;color:#aab1bd;margin:-4px 0 6px}@media (max-width:600px) and (orientation:portrait){.rot{display:block}}
 @media(max-width:600px){.key .l{display:none}.key.down::after,.key.hint::after{display:none}.board{padding:12px 6px;border-radius:18px}.lcd{margin-bottom:12px}}
 </style>
@@ -372,7 +387,7 @@ const P=v=>(v/10)+'%',PY=v=>(v/5.6)+'%';
 const FNAME={thumb:'엄지',index:'검지',middle:'중지',ring:'약지',pinky:'새끼'};
 const SECT=[['<b>자음</b><i>왼손</i>','sL',k=>k.hand==='L'&&k.finger!=='thumb'],['<b>모음</b><i>엄지</i>','sT',k=>k.finger==='thumb'],['<b>받침</b><i>오른손</i>','sR',k=>k.hand==='R'&&k.finger!=='thumb']].map(([name,cls,f])=>{const ks=LAYOUT.filter(f),pd=8,x0=Math.min(...ks.map(k=>k.x))-pd,y0=Math.min(...ks.map(k=>k.y))-pd,x1=Math.max(...ks.map(k=>k.x+k.w))+pd,y1=Math.max(...ks.map(k=>k.y+k.h))+pd;
   return `<div class="sector ${cls}" aria-hidden="true" style="left:${P(x0)};top:${PY(y0)};width:${P(x1-x0)};height:${PY(y1-y0)}"><span>${name}</span></div>`}).join('');
-$('keys').innerHTML=SECT+'<div class="kmini" id="mini" aria-hidden="true"></div>'+
+$('keys').innerHTML=SECT+
  LAYOUT.map(k=>`<button class="key ${k.role}${k.finger==='thumb'?' thumb':''}" data-k="${k.id}" data-fl="${k.hand==='L'?'왼':'오른'} ${FNAME[k.finger]}" ${k.off?'disabled':''} aria-label="${esc(k.jamo)} (${esc(LBL(k.id))})" style="left:${P(k.x)};top:${PY(k.y)};width:${P(k.w)};height:${PY(k.h)}"><span class="j">${k.jamo}</span></button>`).join('')+'<canvas id="h3d" aria-hidden="true"></canvas>';
 
 // ---------- 손 모양: 3D 손(h3d)에 누를 키 위치를 넘김 ----------
@@ -390,7 +405,7 @@ const down=new Set(),touch=new Map(),chord=new Set();
 function paint(){
   document.querySelectorAll('.key').forEach(b=>{b.classList.toggle('down',chord.has(b.dataset.k));b.classList.toggle('hint',!chord.size&&!!hintKeys&&hintKeys.includes(b.dataset.k))});
   const r=interpret(chord);
-  $('live').innerHTML=chord.size?`${r&&r.type==='hidden'?'미공개 약어':r&&r.text?(SYM[r.text]||esc(r.text)):'<span style="color:#9aa1ae">조합 중…</span><span class="tag2" style="background:#3a3f4b">아직 글자·약어 아님</span>'}${r&&r.type!=='bad'?`<span class="tag2" style="background:${r.type==='abbr'?'#8a5cf6':r.type==='hidden'?'#6b7280':'#2f6bff'}">${r.type==='syl'?'글자':r.type==='hidden'?'실제 키보드엔 있음':'약어'}</span>`:''}<small>${[...chord].map(k=>KEY[k].jamo).join(' + ')}</small>`:(S.step===2&&freeText&&lcdFree?`<span style="color:#c9ced8">${esc(freeText.slice(-18))}</span><span style="display:inline-block;width:2px;height:28px;background:#ffd84d;vertical-align:middle;margin-left:3px"></span>`:'&nbsp;');
+  $('live').innerHTML=chord.size?`${r&&r.type==='hidden'?'미공개 약어':r&&r.text?(SYM[r.text]||esc(r.text)):'<span style="color:#9aa1ae">조합 중…</span><span class="tag2" style="background:#3a3f4b">아직 글자·약어 아님</span>'}${r&&r.type!=='bad'?`<span class="tag2" style="background:${r.type==='abbr'?'#8a5cf6':r.type==='hidden'?'#6b7280':'#2f6bff'}">${r.type==='syl'?'글자':r.type==='hidden'?'실제 키보드엔 있음':'약어'}</span>`:''}<small>${[...chord].map(k=>KEY[k].jamo).join(' + ')}</small>`:(S.step===2&&freeText&&lcdFree?`<span class="ftxt">${esc(freeText.slice(-18))}</span><span class="caret"></span>`:'&nbsp;');
   if(!chord.size&&hintKeys){const h=interpret(new Set(hintKeys)),txt=hintLabel||(h&&h.text)||'';
     $('live').innerHTML=`<span class="tag2" style="background:#ffd84d;color:#3a2f00;margin-left:0;margin-right:8px">따라 해 보기</span>${esc(SYM[txt]||txt)}<small>${hintKeys.map(k=>KEY[k].jamo).join(' + ')}</small>`;
     $('why').textContent='노란 테두리 키를 한꺼번에 누르세요. '+(h&&h.why?h.why:'');}
@@ -430,8 +445,6 @@ const endTouch=e=>{if(!touch.has(e.pointerId))return;touch.delete(e.pointerId);i
 addEventListener('pointerup',endTouch);addEventListener('pointercancel',endTouch);
 $('keys').addEventListener('click',e=>{if(e.detail!==0)return;const b=e.target.closest('.key');if(!b)return;const k=b.dataset.k;chord.has(k)?chord.delete(k):chord.add(k);paint()});
 $('vCommit').onclick=commit;
-{const upd=()=>{const m=$('mini');if(!m)return;const c=$('live').cloneNode(true);c.querySelectorAll('.tag2,small,.caret').forEach(e=>e.remove());let s=c.textContent.replace(/\u00a0/g,' ').trim();if(!chord.size&&!hintKeys&&S.step===2&&lcdFree&&freeBuf.length)s=String(freeBuf[freeBuf.length-1]).replace(/↙|#/g,'').trim()||'␣';if(s.length>8)s=s.slice(0,7)+'…';m.textContent=s;m.classList.toggle('long',s.length>3);clearTimeout(m._t);m.classList.toggle('on',!!s);if(s&&!chord.size&&!hintKeys)m._t=setTimeout(()=>m.classList.remove('on'),1800)};
- new MutationObserver(upd).observe($('live'),{childList:true,subtree:true,characterData:true});upd()}
 {const fit=window.__fitLand=()=>{if(matchMedia('(orientation:landscape) and (max-height:520px)').matches&&S.step===2)$('board').scrollIntoView({block:'start'})};
  matchMedia('(orientation:landscape)').addEventListener('change',()=>setTimeout(fit,350))}
 {const set=(open,scroll)=>{$('guide2').hidden=!open;$('guideOpen').hidden=open;if(innerWidth<=600)$('freeNote').hidden=!open;try{localStorage.setItem('jp_guide',open?'1':'0')}catch(_){}
