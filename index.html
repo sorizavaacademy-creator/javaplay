@@ -91,7 +91,7 @@ main{padding-block:28px 40px}
       <div class="demo" id="chordDemo"><div class="mini" style="color:var(--cho)">ㅎ</div><div class="mini" style="color:var(--jung)">ㅏ</div><div class="mini" style="color:var(--jong)">ㄴ</div><div class="big">한</div></div>
       <div class="count">키 입력 1번 (세 키 동시)</div></div>
   </div>
-  <style>.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 22px}@media(max-width:800px){.rules{grid-template-columns:minmax(0,1fr)}}.rules>div{border:1px solid var(--line);border-radius:16px;padding:16px 18px}.rules b{display:block;font-size:17px;margin-bottom:4px}.rules p{margin:0;color:var(--mute);font-size:15px}.rules .n{font-size:13px;font-weight:700;color:var(--cho)}</style>
+  <style>.rules{display:flex;flex-direction:column;gap:0;margin:0 0 22px;max-width:760px;padding:0;list-style:none}.rules>div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}.rules>div:first-child{border-top:1px solid var(--line)}.rules .n{grid-row:span 2;font-size:13px;font-weight:700;color:var(--cho);padding-top:3px;white-space:nowrap}.rules b{display:block;font-size:17px;margin-bottom:4px}.rules p{margin:0;color:var(--mute);font-size:15px;line-height:1.7}</style>
   <h3 style="font-size:20px;margin:0 0 10px">입력 규칙 3가지</h3>
   <div class="rules">
     <div><span class="n">규칙 1</span><b>함께 누르고, 모두 떼면 입력</b><p>왼손은 초성, 엄지는 모음, 오른손은 받침.<br>한 글자의 키를 동시에 눌렀다 손을 떼는 순간 글자가 찍힙니다.<br>초성 ㅇ은 누르지 않아요.</p></div>
@@ -181,10 +181,13 @@ main{padding-block:28px 40px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
 .legend b{color:#fff}
 @media (orientation:landscape) and (max-height:520px){header{position:static}.board{padding:6px 8px;border-radius:14px}.lcd{padding:4px 12px;margin:0 auto 4px;max-width:70%}.lcd .live{font-size:18px;height:26px;line-height:26px}.lcd .live small{font-size:12px}.lcd .why{display:none}.sclip{aspect-ratio:1000/475;overflow:hidden;width:min(100%,calc((100svh - 52px)*2.1));margin:0 auto}.steno{max-width:none;width:100%}.pose{font-size:13px;margin-top:4px}}
-.steno .kmini{display:none;position:absolute;left:41.2%;width:12.6%;top:7%;height:37%;border-radius:12px;background:#2563eb;box-shadow:inset 0 0 0 2px #0d1a3a;color:#fff;font-weight:800;align-items:center;justify-content:center;text-align:center;overflow:hidden;line-height:1.1;padding:4px;word-break:keep-all;font-size:clamp(14px,3.4vw,30px)}
-.steno .kmini.long{font-size:clamp(9px,1.8vw,17px);word-break:break-all}
-.steno .kmini:empty{background:transparent;box-shadow:inset 0 0 0 2px #2563eb55}
-@media (pointer:coarse),(max-width:600px),(max-height:520px){.steno .kmini{display:flex}}
+.steno .kmini{display:none;position:absolute;left:50%;top:21%;transform:translate(-50%,-50%) scale(.85);white-space:nowrap;min-width:9%;padding:.35em .7em;border-radius:999px;background:#fff;color:#1f4fd6;font-weight:800;text-align:center;line-height:1.15;word-break:keep-all;font-size:clamp(13px,2.6vw,24px);box-shadow:0 6px 18px #1f4fd633,0 0 0 2px #1f4fd622;opacity:0;transition:opacity .18s,transform .18s;z-index:4;pointer-events:none}
+.steno .kmini::after{content:'';position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:#fff;transform:translateX(-50%) rotate(45deg);box-shadow:2px 2px 4px #1f4fd61a;border-radius:2px}
+.steno .kmini.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.steno .kmini.long{font-size:clamp(10px,1.6vw,16px);border-radius:14px}
+:root[data-theme=dark] .steno .kmini,:root[data-theme=dark] .steno .kmini::after{background:#2b3140;color:#9db8ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .steno .kmini,:root:not([data-theme=light]) .steno .kmini::after{background:#2b3140;color:#9db8ff}}
+@media (pointer:coarse),(max-width:600px),(max-height:520px){.steno .kmini{display:block}}
 .rot{display:none;text-align:center;font-size:12.5px;color:#aab1bd;margin:-4px 0 6px}@media (max-width:600px) and (orientation:portrait){.rot{display:block}}
 @media(max-width:600px){.key .l{display:none}.key.down::after,.key.hint::after{display:none}.board{padding:12px 6px;border-radius:18px}.lcd{margin-bottom:12px}}
 </style>
@@ -427,7 +430,7 @@ const endTouch=e=>{if(!touch.has(e.pointerId))return;touch.delete(e.pointerId);i
 addEventListener('pointerup',endTouch);addEventListener('pointercancel',endTouch);
 $('keys').addEventListener('click',e=>{if(e.detail!==0)return;const b=e.target.closest('.key');if(!b)return;const k=b.dataset.k;chord.has(k)?chord.delete(k):chord.add(k);paint()});
 $('vCommit').onclick=commit;
-{const upd=()=>{const m=$('mini');if(!m)return;const c=$('live').cloneNode(true);c.querySelectorAll('.tag2,small,.caret').forEach(e=>e.remove());let s=c.textContent.replace(/\u00a0/g,' ').trim();if(!chord.size&&!hintKeys&&S.step===2&&lcdFree&&freeBuf.length)s=String(freeBuf[freeBuf.length-1]).replace(/↙|#/g,'').trim()||'␣';if(s.length>8)s=s.slice(0,7)+'…';m.textContent=s;m.classList.toggle('long',s.length>2)};
+{const upd=()=>{const m=$('mini');if(!m)return;const c=$('live').cloneNode(true);c.querySelectorAll('.tag2,small,.caret').forEach(e=>e.remove());let s=c.textContent.replace(/\u00a0/g,' ').trim();if(!chord.size&&!hintKeys&&S.step===2&&lcdFree&&freeBuf.length)s=String(freeBuf[freeBuf.length-1]).replace(/↙|#/g,'').trim()||'␣';if(s.length>8)s=s.slice(0,7)+'…';m.textContent=s;m.classList.toggle('long',s.length>3);clearTimeout(m._t);m.classList.toggle('on',!!s);if(s&&!chord.size&&!hintKeys)m._t=setTimeout(()=>m.classList.remove('on'),1800)};
  new MutationObserver(upd).observe($('live'),{childList:true,subtree:true,characterData:true});upd()}
 {const fit=window.__fitLand=()=>{if(matchMedia('(orientation:landscape) and (max-height:520px)').matches&&S.step===2)$('board').scrollIntoView({block:'start'})};
  matchMedia('(orientation:landscape)').addEventListener('change',()=>setTimeout(fit,350))}
