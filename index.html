@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" class="lcdA kbM1">
+<html lang="ko" class="lcdA kbM1 lbL1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -59,6 +59,22 @@ button{font:inherit;cursor:pointer}
 :root.kbM1 .steno .key.key.down .j{color:#fff!important}
 :root.kbM1 .steno .key.key.down::after{background:#fff;opacity:.8}
 @media(max-width:600px),(max-height:520px){:root.kbM1 .steno .key.key::after{bottom:7%;height:2px;left:40%;right:40%}:root.kbM1 .steno .key.key .j{margin-top:-8%}}
+/* 구역 이름표 시안 */
+:root.lbL1 .steno .sector{background:color-mix(in srgb,var(--sc) 6%,transparent)}
+:root.lbL1 .steno .sector span{transform:translate(-50%,-50%);padding:0 12px;border-radius:0;background:var(--boardbg,#f2f3f5);box-shadow:none;color:var(--sc);gap:8px;align-items:center}
+:root.lbL1 .steno .sector span b{font-size:clamp(12px,1.5vw,15px);font-weight:700;letter-spacing:.06em}
+:root.lbL1 .steno .sector span i{color:#8a919e;opacity:1;font-size:clamp(10px,1.1vw,12px);font-weight:500}
+:root.lbL1 .steno .sector span::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--sc);flex:none}
+:root.lbL1 .steno .sT span{transform:translate(-50%,50%)}
+:root.lbL2 .steno .sector{background:color-mix(in srgb,var(--sc) 6%,transparent)}
+:root.lbL2 .steno .sector span{transform:translate(-50%,-50%);padding:3px 12px;border-radius:999px;background:#fff;border:1px solid color-mix(in srgb,var(--sc) 45%,#fff);box-shadow:0 2px 6px #0f172a14;color:var(--sc);gap:6px;align-items:center}
+:root.lbL2 .steno .sector span b{font-size:clamp(12px,1.5vw,14px);font-weight:700}
+:root.lbL2 .steno .sector span i{color:#8a919e;opacity:1;font-size:clamp(10px,1.1vw,11px);font-weight:500}
+:root.lbL2 .steno .sT span{transform:translate(-50%,50%)}
+:root.lbL1 .board{--boardbg:#f5f6f7}:root.lbL1 .steno .sT span{background:#eef0f2}@media (prefers-color-scheme:dark){:root:not([data-theme=light]).lbL1 .steno .sector span{background:#1b1e24}}:root[data-theme=dark].lbL1 .steno .sector span{background:#1b1e24}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]).lbL1 .board{--boardbg:#1b1e24}:root:not([data-theme=light]).lbL2 .steno .sector span{background:#23272f;border-color:color-mix(in srgb,var(--sc) 50%,#23272f)}}
+:root[data-theme=dark].lbL1 .board{--boardbg:#1b1e24}:root[data-theme=dark].lbL2 .steno .sector span{background:#23272f;border-color:color-mix(in srgb,var(--sc) 50%,#23272f)}
+@media(max-width:600px){:root.lbL1 .steno .sector span,:root.lbL2 .steno .sector span{padding:0 6px;gap:3px}:root.lbL1 .steno .sector span b,:root.lbL2 .steno .sector span b{font-size:11px}:root.lbL1 .steno .sector span i,:root.lbL2 .steno .sector span i{font-size:9px}:root.lbL1 .steno .sector span::before{width:5px;height:5px}}
 /* M2 그라파이트 */
 :root.kbM2 .steno .key.key{border-radius:12px;background:linear-gradient(180deg,#3a3f48,#2b2f36)!important;box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #00000040,0 2px 0 #1b1e23,0 6px 12px -4px #0007!important}
 :root.kbM2 .steno .key.key.thumb{border-radius:14px 14px 40% 40%}
@@ -79,7 +95,7 @@ button{font:inherit;cursor:pointer}
 :root.kbB .steno .key .j{color:var(--rd)!important;margin-top:-6%}
 :root.kbB .steno .key.down{transform:translateY(3px);background:radial-gradient(120% 95% at 50% 18%,color-mix(in srgb,var(--rc) 70%,#fff) 0%,var(--rc) 70%,var(--rd) 100%)!important;box-shadow:inset 0 -4px 0 var(--rd),0 1px 0 #b6bcc7,0 4px 10px -4px #0005!important}
 :root.kbB .steno .key.down .j{color:#fff!important}
-:root .board .lcd{margin-bottom:34px!important}
+:root .board .lcd{margin-bottom:26px!important}
 @media(max-width:600px){:root .board .lcd{margin-bottom:14px!important}:root .board .rot{margin-bottom:16px!important}}
 @media (orientation:landscape) and (max-height:520px){:root .board .lcd{margin-bottom:18px!important}}
 </style>
@@ -421,7 +437,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 // ---------- 키보드 ----------
 const P=v=>(v/10)+'%',PY=v=>(v/5.6)+'%';
 const FNAME={thumb:'엄지',index:'검지',middle:'중지',ring:'약지',pinky:'새끼'};
-const SECT=[['<b>자음</b><i>왼손</i>','sL',k=>k.hand==='L'&&k.finger!=='thumb'],['<b>모음</b><i>엄지</i>','sT',k=>k.finger==='thumb'],['<b>받침</b><i>오른손</i>','sR',k=>k.hand==='R'&&k.finger!=='thumb']].map(([name,cls,f])=>{const ks=LAYOUT.filter(f),pd=18,x0=Math.min(...ks.map(k=>k.x))-pd,y0=Math.min(...ks.map(k=>k.y))-(cls==='sT'?pd:30),x1=Math.max(...ks.map(k=>k.x+k.w))+pd,y1=Math.max(...ks.map(k=>k.y+k.h))+pd;
+const SECT=[['<b>자음</b><i>왼손</i>','sL',k=>k.hand==='L'&&k.finger!=='thumb'],['<b>모음</b><i>엄지</i>','sT',k=>k.finger==='thumb'],['<b>받침</b><i>오른손</i>','sR',k=>k.hand==='R'&&k.finger!=='thumb']].map(([name,cls,f])=>{const ks=LAYOUT.filter(f),pd=18,x0=Math.min(...ks.map(k=>k.x))-pd,y0=Math.min(...ks.map(k=>k.y))-(cls==='sT'?pd:24),x1=Math.max(...ks.map(k=>k.x+k.w))+pd,y1=Math.max(...ks.map(k=>k.y+k.h))+pd;
   return `<div class="sector ${cls}" aria-hidden="true" style="left:${P(x0)};top:${PY(y0)};width:${P(x1-x0)};height:${PY(y1-y0)}"><span>${name}</span></div>`}).join('');
 $('keys').innerHTML=SECT+
  LAYOUT.map(k=>`<button class="key ${k.role}${k.finger==='thumb'?' thumb':''}" data-k="${k.id}" data-fl="${k.hand==='L'?'왼':'오른'} ${FNAME[k.finger]}" ${k.off?'disabled':''} aria-label="${esc(k.jamo)} (${esc(LBL(k.id))})" style="left:${P(k.x)};top:${PY(k.y)};width:${P(k.w)};height:${PY(k.h)}"><span class="j">${k.jamo}</span></button>`).join('')+'<canvas id="h3d" aria-hidden="true"></canvas>';
