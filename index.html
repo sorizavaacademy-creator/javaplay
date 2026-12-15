@@ -108,6 +108,24 @@ button{font:inherit;cursor:pointer}
 @keyframes ringin{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes ringpulse{50%{transform:scale(1.12)}}
 @media(max-width:600px){.steno .ring{width:6.5%}.steno .ring i{border-width:2px}.steno .ring b{font-size:9px;padding:1px 5px;transform:translate(-50%,3px)}}
+
+.kbhelp>summary{display:none;list-style:none;cursor:pointer}
+.kbhelp>summary::-webkit-details-marker{display:none}
+@media(max-width:600px){
+ #kbSlot.inS2{padding:0;margin:0 -10px 16px;max-width:none}
+ #kbSlot.inS2 .board{border-radius:16px;padding:10px 4px 8px}
+ .steno .key .j{font-size:clamp(13px,3.9vw,17px)!important}
+ #kbSlot.inS2 .sclip{aspect-ratio:1000/505;overflow:visible;clip-path:inset(-60px -30px 0 -30px)}
+ #kbSlot.inS2 :root .board .lcd,#kbSlot.inS2 .lcd{padding:10px 14px!important;margin-bottom:8px!important}
+ #kbSlot.inS2 .lcd .live{font-size:22px;height:32px;line-height:32px}
+ .kbhelp>summary{display:block;text-align:center;font-size:13px;font-weight:600;color:#6b7280;padding:8px 0 2px}
+ .kbhelp>summary::after{content:' ▾'}.kbhelp[open]>summary::after{content:' ▴'}
+ .board .kbar{position:sticky;bottom:8px;z-index:30;margin:8px 4px 0;padding:8px;border-radius:16px;background:color-mix(in srgb,#ffffff 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 6px 20px #0f172a26}
+ .board .kbar .btn{flex:1 1 0;min-height:48px}
+ .board .rot{font-size:11px}
+}
+@media(max-width:600px) and (prefers-color-scheme:dark){:root:not([data-theme=light]) .board .kbar{background:color-mix(in srgb,#1b1e24 88%,transparent)}}
+@media(max-width:600px){:root[data-theme=dark] .board .kbar{background:color-mix(in srgb,#1b1e24 88%,transparent)}}
 </style>
 </head>
 <body>
@@ -274,8 +292,8 @@ main{padding-block:28px 40px}
     <div class="rot">휴대폰을 가로로 돌리면 키가 더 커져요</div><div class="sclip"><div class="steno" id="keys"></div></div>
     <div class="pose" id="pose" aria-live="polite"></div>
     <div class="kbar"><button class="btn" id="vClear">지우기</button><button class="btn pri" id="vCommit">입력</button><label class="hsw"><input type="checkbox" id="handsOn" checked><span class="hsw-t" aria-hidden="true"></span>손 보이기</label></div>
-    <div class="legend"><span><i style="background:var(--cho)"></i>초성 · 왼손</span><span><i style="background:var(--jung)"></i>중성 · 엄지</span><span><i style="background:var(--jong)"></i>종성 · 오른손</span><span>PC·휴대폰 모두 키를 톡톡 골라 ‘입력’, 휴대폰은 여러 손가락으로 동시에 눌렀다 떼도 입력돼요</span></div>
-    <div class="legend" style="margin-top:6px;font-size:12px"><span><b>미공개 약어</b> = 실제 키보드엔 있는 약어</span><span><b>조합 중…</b> = 아직 아무것도 입력되지 않는 조합</span></div>
+    <details class="kbhelp" id="kbhelp" open><summary>도움말 · 색과 표시 설명</summary><div class="legend"><span><i style="background:var(--cho)"></i>초성 · 왼손</span><span><i style="background:var(--jung)"></i>중성 · 엄지</span><span><i style="background:var(--jong)"></i>종성 · 오른손</span><span>PC·휴대폰 모두 키를 톡톡 골라 ‘입력’, 휴대폰은 여러 손가락으로 동시에 눌렀다 떼도 입력돼요</span></div>
+    <div class="legend" style="margin-top:6px;font-size:12px"><span><b>미공개 약어</b> = 실제 키보드엔 있는 약어</span><span><b>조합 중…</b> = 아직 아무것도 입력되지 않는 조합</span></div></details>
   </div>
 </div>
 
@@ -511,6 +529,10 @@ const endTouch=e=>{if(!touch.has(e.pointerId))return;touch.delete(e.pointerId);i
 addEventListener('pointerup',endTouch);addEventListener('pointercancel',endTouch);
 $('keys').addEventListener('click',e=>{if(e.detail!==0)return;const b=e.target.closest('.key');if(!b)return;const k=b.dataset.k;chord.has(k)?chord.delete(k):chord.add(k);paint()});
 $('vCommit').onclick=commit;
+// 휴대폰 세로: 체험하기에서 키보드를 제목 바로 아래로, 도움말은 접어서
+{const slot=$('kbSlot'),home=slot.nextSibling,par=slot.parentNode,mq=matchMedia('(max-width:600px)');
+ const place=()=>{if(mq.matches){$('s2').insertBefore(slot,$('guide2'));slot.classList.add('inS2');$('kbhelp').open=false}else{par.insertBefore(slot,home);slot.classList.remove('inS2');$('kbhelp').open=true}};
+ place();mq.addEventListener('change',place)}
 // 휴대폰 가로: 키보드 크기를 한 번 정해 고정(스크롤로 주소창이 접혔다 펴져도 크기 그대로)
 {let lastW=0,lastO='';const clip=document.querySelector('.sclip');
  const size=()=>{const o=innerWidth>innerHeight?'L':'P';if(innerWidth===lastW&&o===lastO)return;lastW=innerWidth;lastO=o;
@@ -521,12 +543,12 @@ $('vCommit').onclick=commit;
  matchMedia('(orientation:landscape)').addEventListener('change',()=>setTimeout(fit,350))}
 {const set=(open,scroll)=>{$('guide2').hidden=!open;$('guideOpen').hidden=open;if(innerWidth<=600)$('freeNote').hidden=!open;try{localStorage.setItem('jp_guide',open?'1':'0')}catch(_){}
   if(!open&&scroll&&innerWidth<=600)$('board').scrollIntoView({behavior:'smooth',block:'start'})};
- let open=true;try{open=localStorage.getItem('jp_guide')!=='0'}catch(_){}set(open,false);
+ let open=!matchMedia('(max-width:600px)').matches;try{const v=localStorage.getItem('jp_guide');if(v!==null)open=v!=='0'}catch(_){}set(open,false);
  $('guideClose').onclick=()=>set(false,true);$('guideOpen').onclick=()=>set(true,false)}
 function clearLcd(){chord.clear();lastWhy='';hintKeys=null;hintLabel='';lcdFree=false;paint()}
 $('vClear').onclick=()=>{if(S.step!==2){clearLcd();return}undoOne()}; // 한 단위 지우기: 마지막 입력 한 단위 + 키 선택·안내·파란 창 함께 비움
 addEventListener('keydown',e=>{if(e.key==='Escape'&&[1,2,3].includes(S.step)&&e.target.tagName!=='INPUT')clearLcd()});
-{let on=true;try{const v=localStorage.getItem('jp_hands');if(v!==null)on=v!=='0'}catch(_){}$('handsOn').checked=on;window.__handsOn=on;document.documentElement.classList.toggle('handsOff',!on);
+{let on=!matchMedia('(max-width:600px)').matches;try{const v=localStorage.getItem('jp_hands');if(v!==null)on=v!=='0'}catch(_){}$('handsOn').checked=on;window.__handsOn=on;document.documentElement.classList.toggle('handsOff',!on);
 $('handsOn').addEventListener('change',e=>{window.__handsOn=e.target.checked;document.documentElement.classList.toggle('handsOff',!e.target.checked);try{localStorage.setItem('jp_hands',e.target.checked?'1':'0')}catch(_){}window.H3D&&window.H3D.refresh()})}
 
 // ---------- 미션 공통 ----------
