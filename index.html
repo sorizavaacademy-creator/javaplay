@@ -142,6 +142,8 @@ button{font:inherit;cursor:pointer}
  .board #tryRow.trMob .note{font-size:11px;white-space:nowrap;flex:none}
  .board #tryRow.trMob button{flex:none;font-size:12px!important;padding:4px 10px!important;min-height:0!important;border-radius:999px}
 }
+.tryTip{margin:-4px 0 10px;font-size:12px}
+@media(max-width:600px){#free>h3,#free #freeNote{display:none!important}.board .tryTip{margin:4px 8px 0;font-size:11px;color:#8a919e;text-align:left}}
 </style>
 </head>
 <body>
@@ -232,7 +234,7 @@ main{padding-block:28px 40px}
 <tr><td style="padding:4px 12px 4px 0;font-weight:700">. ,</td><td>오른손 ㅇ+ㅁ 마침표 · 오른손 ㅎ+ㅌ+ㅊ 쉼표 (띄어쓰기 없이는 (ㅋ)를 함께)</td></tr>
 <tr><td style="padding:4px 12px 4px 0;font-weight:700">? ! %</td><td>왼손 ㄹ+ㄴ+ㅎ 물음표 · 왼손 ㄷ+ㅈ+ㄱ 느낌표 · 왼손 ㅌ+ㅋ+ㅂ 퍼센트</td></tr>
 <tr><td style="padding:4px 12px 4px 0;font-weight:700">( )</td><td>왼손 ㄴ+ㅎ+ㅢ 여는 괄호 · 오른손 ㅆ+ㅇ+ㅁ 닫는 괄호</td></tr>
-</tbody></table></details><div class="row" id="tryRow" style="margin:0 0 10px"><span class="note">따라 해 보기:</span></div><div id="freeOut" style="min-height:56px;font-size:24px;font-weight:700;white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:10px 14px"></div></div>
+</tbody></table></details><div class="row" id="tryRow" style="margin:0 0 10px"><span class="note">따라 해 보기:</span></div><p class="note tryTip" id="tryTip">예시 단어를 누르면 그 단어의 키가 자동으로 눌려요. ‘입력’만 누르면 입력돼요.</p><div id="freeOut" style="min-height:56px;font-size:24px;font-weight:700;white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:10px 14px"></div></div>
 </section>
 
 <!-- STEP 03 -->
@@ -549,10 +551,10 @@ $('vCommit').onclick=commit;
 // 휴대폰 세로: 체험하기에서 키보드를 제목 바로 아래로, 도움말은 접어서
 {const slot=$('kbSlot'),home=slot.nextSibling,par=slot.parentNode,mq=matchMedia('(max-width:600px)');
  const tr=$('tryRow'),trHome=tr.nextSibling,trPar=tr.parentNode,kb=$('keys'),clip=document.querySelector('.sclip');
- const place=()=>{if(mq.matches){$('s2').insertBefore(slot,$('guide2'));slot.classList.add('inS2');$('kbhelp').open=false;$('board').insertBefore(tr,document.querySelector('.board .kbar'));tr.classList.add('trMob')}
-   else{par.insertBefore(slot,home);slot.classList.remove('inS2');$('kbhelp').open=true;trPar.insertBefore(tr,trHome);tr.classList.remove('trMob')}
-   if(MOBK&&mq.matches){const X0=66,W=824;kb.style.width=(1000/W*100)+'%';kb.style.marginLeft=(-X0/W*100)+'%';kb.style.maxWidth='none';clip.style.aspectRatio=W+'/488';clip.style.overflow='visible';clip.style.clipPath='inset(-60px 0 0 0)'}
-   else{kb.style.width='';kb.style.marginLeft='';kb.style.maxWidth='';clip.style.aspectRatio='';clip.style.overflow='';clip.style.clipPath=''}};
+ const place=()=>{if(mq.matches){$('s2').insertBefore(slot,$('guide2'));slot.classList.add('inS2');$('kbhelp').open=false;$('board').insertBefore(tr,document.querySelector('.board .kbar'));$('board').insertBefore($('tryTip'),document.querySelector('.board .kbar'));tr.classList.add('trMob')}
+   else{par.insertBefore(slot,home);slot.classList.remove('inS2');$('kbhelp').open=true;trPar.insertBefore(tr,trHome);trPar.insertBefore($('tryTip'),trHome);tr.classList.remove('trMob')}
+   if(MOBK&&mq.matches){const X0=66,W=824;kb.style.width=(1000/W*100)+'%';kb.style.marginLeft=(-X0/W*100)+'%';kb.style.maxWidth='none';clip.style.aspectRatio=W+'/488';clip.style.overflowX='clip';clip.style.overflowY='visible';clip.style.clipPath='inset(-60px 0 0 0)'}
+   else{kb.style.width='';kb.style.marginLeft='';kb.style.maxWidth='';clip.style.aspectRatio='';clip.style.overflowX='';clip.style.overflowY='';clip.style.clipPath=''}};
  place();mq.addEventListener('change',place)}
 // 휴대폰 가로: 키보드 크기를 한 번 정해 고정(스크롤로 주소창이 접혔다 펴져도 크기 그대로)
 {let lastW=0,lastO='';const clip=document.querySelector('.sclip');
@@ -590,7 +592,9 @@ let m2i=0,m2s=0;const freeBuf=[];
 let freeText='';function renderFree(){let o='';for(const u of freeBuf){if(u.startsWith('↙'))o=o.replace(/ +$/,'')+u.slice(1);else o+=u}freeText=o;$('freeOut').textContent=o;paint()}
 const TRY=[['한',['KeyV','Digit4','KeyJ']],['꽃',['KeyF','KeyV','Digit3','KeyO']],['미국',['KeyZ','KeyY']],['감사합니다.',['KeyA','KeyF','Digit4','Semicolon','Slash']],['할 수',['KeyV','Digit4','KeyK','KeyL']],['1',['KeyQ']],['띄어쓰기',['KeyJ','KeyK']]];
 $('tryRow').insertAdjacentHTML('beforeend',TRY.map(([t],i)=>`<button class="btn" data-try="${i}" style="min-height:38px;padding:6px 14px">${t}</button>`).join(''));
-$('tryRow').addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(!b)return;setHint(TRY[+b.dataset.try][1],TRY[+b.dataset.try][0]);$('board').scrollIntoView({behavior:'smooth',block:'center'})});
+$('tryRow').addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(!b)return;// 예시 단어: 고르던 키를 지우고 그 단어의 키를 자동으로 눌러 둠 → '입력'만 누르면 됨
+  const [w,ks]=TRY[+b.dataset.try];hintKeys=null;hintLabel='';chord.clear();ks.forEach(k=>chord.add(k));lcdFree=true;paint();
+  if(!matchMedia('(max-width:600px)').matches)$('board').scrollIntoView({behavior:'smooth',block:'center'})});
 // 지우기 버튼 3개 연동: 어느 것을 눌러도 키 선택·따라 해 보기 안내·파란 창이 함께 비워짐
 const undoOne=()=>{freeBuf.pop();renderFree();clearLcd()};
 
