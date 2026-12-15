@@ -98,6 +98,16 @@ button{font:inherit;cursor:pointer}
 :root .board .lcd{margin-bottom:26px!important}
 @media(max-width:600px){:root .board .lcd{margin-bottom:14px!important}:root .board .rot{margin-bottom:16px!important}}
 @media (orientation:landscape) and (max-height:520px){:root .board .lcd{margin-bottom:18px!important}}
+
+.steno .rings{position:absolute;inset:0;pointer-events:none;z-index:6}
+.steno .ring{position:absolute;width:5.2%;aspect-ratio:1;transform:translate(-50%,-50%)}
+.steno .ring i{position:absolute;inset:0;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 0 2px #fffd,0 0 14px var(--c),inset 0 0 10px color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 18%,transparent);animation:ringin .18s ease-out}
+.steno .ring.g i{animation:ringin .18s ease-out,ringpulse 1.2s ease-in-out .2s infinite}
+.steno .ring b{position:absolute;left:50%;top:100%;transform:translate(-50%,6px);white-space:nowrap;font-size:clamp(10px,1.3vw,13px);font-weight:700;color:#3a2f00;background:#ffd84d;padding:2px 8px;border-radius:999px;box-shadow:0 2px 6px #0003;display:none}
+:root.handsOff .steno .ring.g b{display:block}
+@keyframes ringin{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes ringpulse{50%{transform:scale(1.12)}}
+@media(max-width:600px){.steno .ring{width:6.5%}.steno .ring i{border-width:2px}.steno .ring b{font-size:9px;padding:1px 5px;transform:translate(-50%,3px)}}
 </style>
 </head>
 <body>
@@ -234,7 +244,7 @@ main{padding-block:28px 40px}
 .key.cho{box-shadow:inset 0 -3px 0 #2f6bff,0 3px 0 #8d95a3,0 6px 12px #0007}.key.jung{box-shadow:inset 0 -3px 0 #ff6a3d,0 3px 0 #8d95a3,0 6px 12px #0007}.key.jong{box-shadow:inset 0 -3px 0 #0fa39a,0 3px 0 #8d95a3,0 6px 12px #0007}
 .key.thumb{border-radius:16% 16% 48% 48%}
 .key:disabled{opacity:.3;cursor:default}
-.key.hint{outline:3px dashed #ffd84d;outline-offset:3px}
+.key.hint{}
 .key.down{transform:translateY(3px);box-shadow:0 0 0 #0000,0 2px 6px #0006}
 .key.cho.down{background:#2f6bff}.key.jung.down{background:#ff6a3d}.key.jong.down{background:#0fa39a}
 .key.down .j{color:#fff}.key.down .l,.key.hint .l{display:none}
@@ -450,6 +460,10 @@ function drawHands(keys,ghost){
   for(const id of keys||[]){const k=KEY[id];if(!k)continue;const key=k.hand+k.finger;(acc[key]=acc[key]||{h:k.hand,f:k.finger,pts:[],j:[],role:k.role}).pts.push([k.cx,k.y+k.h*0.5]);acc[key].j.push(k.jamo)}
   for(const key in acc){const a=acc[key];t[a.h][a.f]=[a.pts.reduce((s,p)=>s+p[0],0)/a.pts.length,a.pts.reduce((s,p)=>s+p[1],0)/a.pts.length,ghost?'#ffd84d':COL[a.role]];used.push(`${a.h==='L'?'왼손':'오른손'} ${FNAME[a.f]}(${a.j.join('·')})`)}
   $('pose').textContent=used.length?(ghost?'목표 손 모양: ':'')+used.join(' + '):'';
+  // 누른 자리 동그라미: 손 보이기와 상관없이 항상 표시(따라 해 보기는 노랑 + 손가락 이름)
+  let ly=$('rings');if(!ly){ly=document.createElement('div');ly.id='rings';ly.className='rings';$('keys').appendChild(ly)}
+  ly.innerHTML=Object.values(acc).map(a=>{const p=t[a.h][a.f];const nm=`${a.h==='L'?'왼손':'오른손'} ${FNAME[a.f]}`;
+    return `<div class="ring${ghost?' g':''}" style="left:${p[0]/10}%;top:${p[1]/5.6}%;--c:${p[2]}"><i></i>${ghost?`<b>${nm}</b>`:''}</div>`}).join('');
   window.__h3dPending=[t,!!ghost];if(window.H3D)window.H3D.show(t,!!ghost);
 }
 let hintKeys=null,lastWhy='';
@@ -512,8 +526,8 @@ $('vCommit').onclick=commit;
 function clearLcd(){chord.clear();lastWhy='';hintKeys=null;hintLabel='';lcdFree=false;paint()}
 $('vClear').onclick=()=>{if(S.step!==2){clearLcd();return}undoOne()}; // 한 단위 지우기: 마지막 입력 한 단위 + 키 선택·안내·파란 창 함께 비움
 addEventListener('keydown',e=>{if(e.key==='Escape'&&[1,2,3].includes(S.step)&&e.target.tagName!=='INPUT')clearLcd()});
-{let on=true;try{const v=localStorage.getItem('jp_hands');if(v!==null)on=v!=='0'}catch(_){}$('handsOn').checked=on;window.__handsOn=on;
-$('handsOn').addEventListener('change',e=>{window.__handsOn=e.target.checked;try{localStorage.setItem('jp_hands',e.target.checked?'1':'0')}catch(_){}window.H3D&&window.H3D.refresh()})}
+{let on=true;try{const v=localStorage.getItem('jp_hands');if(v!==null)on=v!=='0'}catch(_){}$('handsOn').checked=on;window.__handsOn=on;document.documentElement.classList.toggle('handsOff',!on);
+$('handsOn').addEventListener('change',e=>{window.__handsOn=e.target.checked;document.documentElement.classList.toggle('handsOff',!e.target.checked);try{localStorage.setItem('jp_hands',e.target.checked?'1':'0')}catch(_){}window.H3D&&window.H3D.refresh()})}
 
 // ---------- 미션 공통 ----------
 function seqRender(el,segs,i){el.innerHTML=segs.map((s,n)=>[...s.t].map(ch=>`<span class="${n<i?'got':n===i?'next':''}">${esc(ch)}</span>`).join('')).join('')}
@@ -695,7 +709,7 @@ try{
     let last=[{L:{},R:{}},false];
   const T3=H.THREE,rings=[];
   const ringAt=(i,x,y,col)=>{let r=rings[i];if(!r){const g=new T3.Group();const m1=new T3.Mesh(new T3.TorusGeometry(24,4.5,16,48),new T3.MeshBasicMaterial({transparent:true,depthTest:false}));const m2=new T3.Mesh(new T3.TorusGeometry(24,11,16,48),new T3.MeshBasicMaterial({transparent:true,opacity:.28,depthTest:false}));const m3=new T3.Mesh(new T3.TorusGeometry(29,1.6,8,48),new T3.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,depthTest:false}));g.add(m2,m1,m3);g.renderOrder=10;[m1,m2,m3].forEach(m=>m.renderOrder=10);H.scene.add(g);r=rings[i]={g,m1,m2}}r.g.visible=true;r.g.position.set(x,-y,500);r.m1.material.color.set(col);r.m2.material.color.set(col)};
-  const render=()=>{const [t]=last;let n=0;rings.forEach(r=>r.g.visible=false);for(const h of ['L','R']){const tt=t[h]||{};const vis=window.__handsOn!==false;H.hands[h].holder.visible=vis;if(!vis)continue;P.pose(h,tt);for(const f in tt)ringAt(n++,tt[f][0],tt[f][1],tt[f][2])}H.renderer.render(H.scene,H.cam)};
+  const render=()=>{const [t]=last;let n=0;rings.forEach(r=>r.g.visible=false);for(const h of ['L','R']){const tt=t[h]||{};const vis=window.__handsOn!==false;H.hands[h].holder.visible=vis;if(!vis)continue;P.pose(h,tt);}H.renderer.render(H.scene,H.cam)};
   const size=()=>{const r=cv.getBoundingClientRect();if(r.width)H.renderer.setSize(r.width,r.height,false);render()};
   window.H3D={show(t,g){last=[t,g];render()},refresh(){render()}};
   if(window.__h3dPending)last=window.__h3dPending;
